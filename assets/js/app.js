@@ -3,6 +3,25 @@
  * Colombo 05, Sri Lanka | Inspired by World-Class Aesthetic Clinics
  */
 
+const ONLINE_BOOKING_ENABLED = false; // Disabled until Payment Gateway is integrated
+
+function applyBookingDisabledState() {
+  if (ONLINE_BOOKING_ENABLED) return;
+  const bookingSelectors = [
+    '.open-booking-trigger',
+    '#modal-t-book-btn',
+    '#quiz-book-btn',
+    '#modal-reel-treatment-btn'
+  ];
+  document.querySelectorAll(bookingSelectors.join(',')).forEach(btn => {
+    btn.disabled = true;
+    btn.setAttribute('aria-disabled', 'true');
+    btn.title = 'Online booking coming soon (Payment gateway pending) — Please Call or WhatsApp 077 714 3626';
+    btn.classList.add('opacity-50', 'cursor-not-allowed');
+    btn.classList.remove('btn-shimmer');
+  });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   // Initialize AOS first so no section is ever stuck at opacity: 0
   const modules = [
@@ -19,7 +38,8 @@ document.addEventListener('DOMContentLoaded', () => {
     initTestimonialsSlider,
     initFaqAccordion,
     initContactForm,
-    initSignatureVideos
+    initSignatureVideos,
+    applyBookingDisabledState
   ];
   modules.forEach(fn => {
     try { fn(); } catch (e) { console.error('Init error in ' + fn.name, e); }
@@ -166,10 +186,16 @@ function initTreatmentsGrid() {
               <span>View Details</span>
               <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
             </button>
-            <button onclick="openBookingWithTreatment('${treatment.id}')" class="btn-luxury-gold px-4 py-2 text-xs flex items-center gap-1.5">
-              <span>Book</span>
-              <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
-            </button>
+            ${ONLINE_BOOKING_ENABLED
+              ? `<button onclick="openBookingWithTreatment('${treatment.id}')" class="btn-luxury-gold px-4 py-2 text-xs flex items-center gap-1.5">
+                  <span>Book</span>
+                  <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                </button>`
+              : `<button type="button" disabled aria-disabled="true" title="Online booking coming soon — Call / WhatsApp 077 714 3626" class="btn-luxury-gold px-4 py-2 text-xs flex items-center gap-1.5 opacity-50 cursor-not-allowed">
+                  <span>Book</span>
+                  <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                </button>`
+            }
           </div>
         </div>
       `;
@@ -479,6 +505,7 @@ function initBookingModal() {
   };
 
   const openModal = () => {
+    if (!ONLINE_BOOKING_ENABLED) return;
     showStep(1);
     document.getElementById('booking-success-view').classList.add('hidden');
     document.getElementById('booking-wizard-view').classList.remove('hidden');
@@ -492,13 +519,16 @@ function initBookingModal() {
     document.body.classList.remove('overflow-hidden');
   };
 
-  openButtons.forEach(btn => btn.addEventListener('click', openModal));
+  if (ONLINE_BOOKING_ENABLED) {
+    openButtons.forEach(btn => btn.addEventListener('click', openModal));
+  }
   if (closeBtn) closeBtn.addEventListener('click', closeModal);
   modal.addEventListener('click', (e) => {
     if (e.target === modal) closeModal();
   });
 
   window.openBookingWithTreatment = (treatmentId) => {
+    if (!ONLINE_BOOKING_ENABLED) return;
     openModal();
     if (treatmentSelect) {
       const treatments = typeof getStoredTreatments === 'function' ? getStoredTreatments() : TREATMENTS_DATA;
@@ -1021,6 +1051,7 @@ function toggleModalReelMute() {
 }
 
 function openBookingFromReel() {
+  if (!ONLINE_BOOKING_ENABLED) return;
   closeStoryReelModal();
   if (activeReelData && activeReelData.treatmentId) {
     openBookingWithTreatment(activeReelData.treatmentId);
