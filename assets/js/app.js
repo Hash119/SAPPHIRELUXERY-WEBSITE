@@ -4,21 +4,26 @@
  */
 
 document.addEventListener('DOMContentLoaded', () => {
-  // Initialize all interactive modules
-  initLucide();
-  initNavigation();
-  initTreatmentsGrid();
-  initHomeFeaturedProducts();
-  initClinicStories();
-  initTreatmentModal();
-  initSkinAdvisorQuiz();
-  initBookingModal();
-  initComparisonSlider();
-  initTestimonialsSlider();
-  initFaqAccordion();
-  initContactForm();
-  initSignatureVideos();
-  initAos();
+  // Initialize AOS first so no section is ever stuck at opacity: 0
+  const modules = [
+    initAos,
+    initLucide,
+    initNavigation,
+    initTreatmentsGrid,
+    initHomeFeaturedProducts,
+    initClinicStories,
+    initTreatmentModal,
+    initSkinAdvisorQuiz,
+    initBookingModal,
+    initComparisonSlider,
+    initTestimonialsSlider,
+    initFaqAccordion,
+    initContactForm,
+    initSignatureVideos
+  ];
+  modules.forEach(fn => {
+    try { fn(); } catch (e) { console.error('Init error in ' + fn.name, e); }
+  });
 });
 
 /* -------------------------------------------------------------------------- */
@@ -31,8 +36,9 @@ function initLucide() {
 }
 
 function initSignatureVideos() {
-  const vids = document.querySelectorAll('.signature-video-bg');
+  const vids = document.querySelectorAll('video.signature-video-bg');
   vids.forEach(v => {
+    if (typeof v.play !== 'function') return;
     v.muted = true;
     v.setAttribute('playsinline', '');
     const playPromise = v.play();
