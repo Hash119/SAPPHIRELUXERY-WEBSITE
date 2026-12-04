@@ -45,6 +45,22 @@ function initAdminAuth() {
   }
 }
 
+function syncReelsToServer(reels) {
+  try {
+    saveStoredReels(reels);
+  } catch (e) {
+    // Ignore localStorage quota errors; server JSON is the primary live store
+  }
+  fetch('backend/reels_api.php', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Admin-Token': 'SapphireCMS2026!'
+    },
+    body: JSON.stringify({ reels })
+  }).catch(() => {});
+}
+
 function bootstrapCMS() {
   if (isCMSInitialized) return;
   isCMSInitialized = true;
@@ -53,6 +69,16 @@ function bootstrapCMS() {
   initImageUploaders();
   initFormSubmissions();
   refreshAllData();
+  // Sync latest live server reels on startup
+  fetch('backend/reels_api.php', { cache: 'no-store' })
+    .then(r => r.ok ? r.json() : null)
+    .then(data => {
+      if (data && data.status === 'success' && Array.isArray(data.reels)) {
+        try { saveStoredReels(data.reels); } catch (e) {}
+        refreshAllData();
+      }
+    })
+    .catch(() => {});
   initLucide();
 }
 
@@ -344,31 +370,93 @@ function initImageUploaders() {
     });
   }
 
-  // Reel Video File Uploader
+  // Reel Video File Uploader (Direct Server Upload to backend/upload_video.php — No 5MB localStorage Limit!)
   const reelFile = document.getElementById('reel-form-file');
   const reelUrl = document.getElementById('reel-form-video-url');
   const reelVideoPreview = document.getElementById('reel-video-preview-tag');
   const reelUploadText = document.getElementById('reel-upload-preview');
+  const reelProgBox = document.getElementById('reel-upload-progress');
+  const reelProgBar = document.getElementById('reel-upload-bar');
+  const reelProgPct = document.getElementById('reel-upload-pct');
+  const reelProgTxt = document.getElementById('reel-upload-status-text');
 
   if (reelFile) {
     reelFile.addEventListener('change', (e) => {
       const file = e.target.files[0];
-      if (file) {
-        // If file is smaller than 20MB, read as DataURL, otherwise use object URL or path
-        const reader = new FileReader();
-        reader.onload = (event) => {
-          const base64 = event.target.result;
-          reelUrl.value = base64;
-          reelVideoPreview.src = base64;
-          reelVideoPreview.classList.remove('hidden');
-          if (reelUploadText) reelUploadText.classList.add('hidden');
-        };
-        reader.readAsDataURL(file);
+      if (!file) return;
+
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+      if (!['mp4', 'm4v', 'mov', 'webm', 'ogv'].includes(ext)) {
+        showToast('Please select an MP4, MOV, M4V, or WebM video file.', 'error');
+        reelFile.value = '';
+        return;
       }
+
+      if (file.size > 64 * 1024 * 1024) {
+        showToast('Video is larger than 64MB. Please compress it under 64MB and upload again.', 'error');
+        reelFile.value = '';
+        return;
+      }
+
+      // Show instant local preview while uploading to Hostinger server
+      const localObjUrl = URL.createObjectURL(file);
+      if (reelVideoPreview) {
+        reelVideoPreview.src = localObjUrl;
+        reelVideoPreview.classList.remove('hidden');
+      }
+      if (reelUploadText) reelUploadText.classList.add('hidden');
+      if (reelProgBox) reelProgBox.classList.remove('hidden');
+      if (reelProgBar) reelProgBar.style.width = '5%';
+      if (reelProgPct) reelProgPct.textContent = '5%';
+      if (reelProgTxt) reelProgTxt.textContent = `Uploading ${file.name} (${(file.size / 1048576).toFixed(1)} MB)...`;
+
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('media_type', 'video');
+      formData.append('admin_token', 'SapphireCMS2026!');
+
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', 'backend/upload_video.php', true);
+      xhr.setRequestHeader('X-Admin-Token', 'SapphireCMS2026!');
+
+      xhr.upload.onprogress = (ev) => {
+        if (ev.lengthComputable) {
+          const pct = Math.min(99, Math.round((ev.loaded / ev.total) * 100));
+          if (reelProgBar) reelProgBar.style.width = pct + '%';
+          if (reelProgPct) reelProgPct.textContent = pct + '%';
+        }
+      };
+
+      xhr.onload = () => {
+        try {
+          const res = JSON.parse(xhr.responseText || '{}');
+          if (xhr.status >= 200 && xhr.status < 300 && res.status === 'success' && res.url) {
+            if (reelUrl) reelUrl.value = res.url;
+            if (reelVideoPreview) reelVideoPreview.src = res.url;
+            if (reelProgBar) reelProgBar.style.width = '100%';
+            if (reelProgPct) reelProgPct.textContent = '100%';
+            if (reelProgTxt) reelProgTxt.textContent = `Uploaded to server: ${res.url} (${res.size_mb} MB)`;
+            showToast(`Video uploaded successfully (${res.size_mb} MB)! Click "Save & Publish" to make it live.`);
+          } else {
+            if (reelProgTxt) reelProgTxt.textContent = res.message || 'Upload failed on server.';
+            showToast(res.message || 'Server upload failed. Check PHP upload limits.', 'error');
+          }
+        } catch (err) {
+          if (reelProgTxt) reelProgTxt.textContent = 'Server upload response error.';
+          showToast('Upload failed: Server did not return valid JSON (make sure site is running on Hostinger PHP).', 'error');
+        }
+      };
+
+      xhr.onerror = () => {
+        if (reelProgTxt) reelProgTxt.textContent = 'Network error while uploading video.';
+        showToast('Network error while uploading video. Please try again.', 'error');
+      };
+
+      xhr.send(formData);
     });
   }
 
-  // Reel Poster Image File Uploader
+  // Reel Poster Image File Uploader (Server Upload with Base64 fallback)
   const reelPosterFile = document.getElementById('reel-poster-file');
   const reelPosterUrl = document.getElementById('reel-form-poster-url');
   const reelPosterPreview = document.getElementById('reel-poster-preview-tag');
@@ -377,7 +465,31 @@ function initImageUploaders() {
   if (reelPosterFile) {
     reelPosterFile.addEventListener('change', (e) => {
       const file = e.target.files[0];
-      if (file) {
+      if (!file) return;
+
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('media_type', 'poster');
+      formData.append('admin_token', 'SapphireCMS2026!');
+
+      fetch('backend/upload_video.php', {
+        method: 'POST',
+        headers: { 'X-Admin-Token': 'SapphireCMS2026!' },
+        body: formData
+      })
+      .then(r => r.json())
+      .then(res => {
+        if (res && res.status === 'success' && res.url) {
+          reelPosterUrl.value = res.url;
+          reelPosterPreview.src = res.url;
+          reelPosterPreview.classList.remove('hidden');
+          if (reelPosterText) reelPosterText.classList.add('hidden');
+          showToast('Thumbnail image uploaded to server!');
+        } else {
+          throw new Error(res.message || 'Poster upload failed');
+        }
+      })
+      .catch(() => {
         const reader = new FileReader();
         reader.onload = (event) => {
           const base64 = event.target.result;
@@ -387,7 +499,7 @@ function initImageUploaders() {
           if (reelPosterText) reelPosterText.classList.add('hidden');
         };
         reader.readAsDataURL(file);
-      }
+      });
     });
   }
 
@@ -1035,6 +1147,9 @@ function openReelModalForm(reelId = null) {
     if (posterUploadPreview) posterUploadPreview.classList.remove('hidden');
   }
 
+  const progBox = document.getElementById('reel-upload-progress');
+  if (progBox) progBox.classList.add('hidden');
+
   if (modal) {
     modal.classList.remove('hidden');
     modal.style.display = 'flex';
@@ -1081,13 +1196,13 @@ function handleReelFormSubmit(event) {
   const index = reels.findIndex(r => r.id === id);
   if (index !== -1) {
     reels[index] = payload;
-    showToast('Video reel updated successfully!');
+    showToast('Video reel updated & published live!');
   } else {
     reels.unshift(payload);
-    showToast('New clinical video reel published to homepage!');
+    showToast('New clinical video reel published live to homepage!');
   }
 
-  saveStoredReels(reels);
+  syncReelsToServer(reels);
   closeReelModalForm();
   refreshAllData();
 }
@@ -1097,7 +1212,7 @@ function deleteReel(reelId) {
 
   let reels = getStoredReels();
   reels = reels.filter(r => r.id !== reelId);
-  saveStoredReels(reels);
+  syncReelsToServer(reels);
   showToast('Video reel deleted successfully');
   refreshAllData();
 }

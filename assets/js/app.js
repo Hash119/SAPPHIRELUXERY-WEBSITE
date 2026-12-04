@@ -849,13 +849,13 @@ function initContactForm() {
 /* -------------------------------------------------------------------------- */
 let activeReelData = null;
 
-function initClinicStories() {
+let liveReelsCache = null;
+
+function renderClinicReelsGrid(reels) {
   const container = document.getElementById('clinic-reels-grid');
-  if (!container) return;
+  if (!container || !reels || reels.length === 0) return;
 
-  const reels = typeof getStoredReels === 'function' ? getStoredReels() : (typeof DEFAULT_REELS_DATA !== 'undefined' ? DEFAULT_REELS_DATA : []);
-  if (!reels || reels.length === 0) return;
-
+  liveReelsCache = reels;
   container.innerHTML = '';
 
   reels.forEach((reel, index) => {
@@ -906,11 +906,15 @@ function initClinicStories() {
           <div class="story-progress-segment"></div>
         </div>
 
-        <video preload="metadata" muted playsinline poster="${reel.poster || 'Photos/Logo.jpg'}" class="w-full h-full object-cover" onmouseenter="this.play().catch(()=>{})" onmouseleave="this.pause()">
-          <source src="${reel.videoUrl}" type="video/mp4">
-        </video>
+        <img src="${reel.poster || 'Photos/Logo.jpg'}" alt="${reel.title}" loading="lazy" decoding="async" class="w-full h-full object-cover">
 
         <div class="story-gradient-overlay"></div>
+
+        <div class="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
+          <div class="w-11 h-11 rounded-full bg-black/55 border border-gold-400/60 text-gold-300 flex items-center justify-center backdrop-blur-sm group-hover:scale-110 group-hover:bg-gold-500 group-hover:text-sapphire-950 transition-all shadow-lg">
+            <i data-lucide="play" class="w-5 h-5 fill-current ml-0.5"></i>
+          </div>
+        </div>
 
         <div class="absolute top-8 left-3 z-20">
           <span class="text-[9px] uppercase font-bold px-2 py-0.5 rounded-full bg-black/70 text-gold-300 border border-gold-400/30 backdrop-blur-sm">
@@ -931,8 +935,28 @@ function initClinicStories() {
   initLucide();
 }
 
+function initClinicStories() {
+  const container = document.getElementById('clinic-reels-grid');
+  if (!container) return;
+
+  const fallbackReels = typeof getStoredReels === 'function' ? getStoredReels() : (typeof DEFAULT_REELS_DATA !== 'undefined' ? DEFAULT_REELS_DATA : []);
+  renderClinicReelsGrid(fallbackReels);
+
+  // Fetch live server-published reels so every visitor sees newly uploaded MP4 reels
+  fetch('backend/reels_api.php', { cache: 'no-store' })
+    .then(r => r.ok ? r.json() : null)
+    .then(data => {
+      if (data && data.status === 'success' && Array.isArray(data.reels) && data.reels.length > 0) {
+        renderClinicReelsGrid(data.reels);
+      }
+    })
+    .catch(() => {});
+}
+
 function openStoryReel(reelId) {
-  const reels = typeof getStoredReels === 'function' ? getStoredReels() : (typeof DEFAULT_REELS_DATA !== 'undefined' ? DEFAULT_REELS_DATA : []);
+  const reels = (Array.isArray(liveReelsCache) && liveReelsCache.length > 0)
+    ? liveReelsCache
+    : (typeof getStoredReels === 'function' ? getStoredReels() : (typeof DEFAULT_REELS_DATA !== 'undefined' ? DEFAULT_REELS_DATA : []));
   const reel = reels.find(r => r.id === reelId) || reels[0];
   if (!reel) return;
 
