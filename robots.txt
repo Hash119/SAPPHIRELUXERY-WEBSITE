@@ -1,0 +1,11 @@
+# Sapphire Luxury Aesthetics - Robots.txt
+# https://sapphireaesthetic.com/
+
+User-agent: *
+Allow: /
+Disallow: /staff/
+Disallow: /admin.html
+Disallow: /backend/
+Disallow: /Source/
+
+Sitemap: https://sapphireaesthetic.com/sitemap.xml

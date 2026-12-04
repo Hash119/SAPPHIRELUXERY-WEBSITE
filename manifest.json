@@ -1,0 +1,16 @@
+{
+  "name": "Sapphire Luxury Aesthetics — Skin, Hair & Laser Clinic Colombo 05",
+  "short_name": "Sapphire Clinic",
+  "description": "Doctor-led skin, hair & laser aesthetic clinic in Colombo 05, Sri Lanka. Led by Dr. Indi (MBBS).",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F0F6F9",
+  "theme_color": "#12374A",
+  "icons": [
+    {
+      "src": "Photos/Logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}

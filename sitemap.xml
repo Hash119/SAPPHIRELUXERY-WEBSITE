@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://sapphireaesthetic.com/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://sapphireaesthetic.com/Photos/Dr%20Indi.jpeg</image:loc>
+      <image:title>Dr. Indi - Lead Aesthetic Physician at Sapphire Skin Clinic Colombo 05</image:title>
+      <image:caption>Doctor-led aesthetic medicine and skin clinic in Colombo 05, Sri Lanka</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://sapphireaesthetic.com/Photos/Logo.jpg</image:loc>
+      <image:title>Sapphire Luxury Aesthetics Colombo 05 Logo</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://sapphireaesthetic.com/Photos/treatments/acne.jpg</image:loc>
+      <image:title>Clinical Acne and Scar Revision Treatment in Colombo 05</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://sapphireaesthetic.com/Photos/treatments/prp.jpg</image:loc>
+      <image:title>PRP Hair Restoration and Vampire Facial in Colombo Sri Lanka</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://sapphireaesthetic.com/products.html</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://sapphireaesthetic.com/Photos/Logo.jpg</image:loc>
+      <image:title>Sapphire Skincare Boutique Medical Cosmeceuticals Colombo</image:title>
+    </image:image>
+  </url>
+</urlset>
