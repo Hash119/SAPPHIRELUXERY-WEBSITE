@@ -250,6 +250,15 @@ if (!function_exists('ensure_payroll_tables')) {
     function seed_default_payroll_profiles($pdo) {
         if (!isset($pdo)) return;
 
+        // STRICT ONE-TIME SEED GUARD:
+        // Once payroll profiles exist, NEVER re-seed, auto-hide, or overwrite Admin's live payroll staff list!
+        try {
+            $cnt = (int)$pdo->query("SELECT COUNT(*) FROM employee_salary_profiles")->fetchColumn();
+            if ($cnt > 0) return;
+        } catch (Exception $e) {
+            return;
+        }
+
         $defaults = [
             [
                 'keywords'             => ['duminda'],

@@ -232,13 +232,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($pdo)) {
                 $eRow->execute([$empId]);
                 $empInfo = $eRow->fetch();
                 if ($empInfo) {
-                    $pName = $empInfo['name'] ?: $empInfo['calling_name'];
+                    $pName = trim($_POST['payslip_name'] ?? '') ?: ($empInfo['name'] ?: $empInfo['calling_name']);
+                    $commMode = $_POST['commission_mode'] ?? 'additional_days';
+                    $commRate = (float)($_POST['commission_rate'] ?? 0);
+                    if ($commMode === 'treatment_10pct' && $commRate <= 0) $commRate = 10.00;
+                    if ($commMode === 'call_200' && $commRate <= 0) $commRate = 200.00;
+
                     $ins = $pdo->prepare("
                         INSERT INTO employee_salary_profiles
                         (employee_id, payslip_name, basic_salary, traveling_allowance, attendance_allowance, other_allowance,
                          commission_mode, commission_rate, epf_employee_enabled, epf_employer_enabled, is_payroll_active)
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
-                        ON DUPLICATE KEY UPDATE is_payroll_active = 1
+                        ON DUPLICATE KEY UPDATE
+                         payslip_name = VALUES(payslip_name),
+                         basic_salary = VALUES(basic_salary),
+                         traveling_allowance = VALUES(traveling_allowance),
+                         attendance_allowance = VALUES(attendance_allowance),
+                         other_allowance = VALUES(other_allowance),
+                         commission_mode = VALUES(commission_mode),
+                         commission_rate = VALUES(commission_rate),
+                         epf_employee_enabled = VALUES(epf_employee_enabled),
+                         epf_employer_enabled = VALUES(epf_employer_enabled),
+                         is_payroll_active = 1
                     ");
                     $ins->execute([
                         $empId,
@@ -247,8 +262,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($pdo)) {
                         (float)($_POST['traveling_allowance'] ?? 0),
                         (float)($_POST['attendance_allowance'] ?? 0),
                         (float)($_POST['other_allowance'] ?? 0),
-                        $_POST['commission_mode'] ?? 'additional_days',
-                        (float)($_POST['commission_rate'] ?? 0),
+                        $commMode,
+                        $commRate,
                         !empty($_POST['epf_employee_enabled']) ? 1 : 0,
                         !empty($_POST['epf_employer_enabled']) ? 1 : 0,
                     ]);
@@ -256,6 +271,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($pdo)) {
                 }
             } catch (Exception $e) {
                 $error = "Could not add employee to payroll: " . $e->getMessage();
+            }
+        }
+    }
+
+    // 2b. Remove an employee / duplicate from Payroll list (and remove current month record so duplicates clear cleanly)
+    elseif ($action === 'remove_from_payroll') {
+        $empId = (int)($_POST['employee_id'] ?? 0);
+        if ($empId > 0) {
+            try {
+                $pdo->prepare("UPDATE employee_salary_profiles SET is_payroll_active = 0 WHERE employee_id = ?")->execute([$empId]);
+                $pdo->prepare("DELETE FROM payroll_records WHERE employee_id = ? AND pay_year = ? AND pay_month = ?")->execute([$empId, $payYear, $payMonth]);
+                $message = "🗑️ Removed employee from {$monthLabel} Payroll list cleanly. You can re-add them anytime via 'Add Staff to Payroll'.";
+            } catch (Exception $e) {
+                $error = "Failed to remove from payroll: " . $e->getMessage();
             }
         }
     }
@@ -657,6 +686,7 @@ if (isset($pdo)) {
             'employee_id'        => $empId,
             'emp_no'             => $e['emp_no'],
             'machine_user_id'    => $e['machine_user_id'],
+            'db_name'            => $e['name'],
             'emp_status'         => $e['status'],
             'payslip_name'       => $displayName,
             'calling_name'       => $e['calling_name'] ?: $e['name'],
@@ -1020,6 +1050,7 @@ require_once __DIR__ . '/includes/sidebar.php';
                             </div>
                             <div class="text-[11px] text-slate-400 flex flex-wrap items-center gap-1.5 mt-0.5">
                                 <span class="font-mono text-gold-400">#<?= htmlspecialchars($row['emp_no']) ?></span>
+                                <span class="text-slate-500">(ID <?= (int)$row['machine_user_id'] ?>: <?= htmlspecialchars($row['db_name'] ?? $row['calling_name']) ?>)</span>
                                 <span>•</span>
                                 <span><?= htmlspecialchars($row['designation']) ?></span>
                                 <?= $commBadge ?>
@@ -1117,6 +1148,15 @@ require_once __DIR__ . '/includes/sidebar.php';
                                    title="Preview &amp; Download Luxury PDF Pay Slip">
                                     <i class="fa-solid fa-file-pdf"></i> PDF
                                 </a>
+                                <form method="POST" class="inline" onsubmit="return confirm('Remove <?= htmlspecialchars(addslashes($row['payslip_name'])) ?> (#<?= htmlspecialchars(addslashes($row['emp_no'])) ?>) from <?= htmlspecialchars($monthLabel) ?> Payroll list?');">
+                                    <input type="hidden" name="action" value="remove_from_payroll">
+                                    <input type="hidden" name="month" value="<?= htmlspecialchars($monthParam) ?>">
+                                    <input type="hidden" name="employee_id" value="<?= (int)$row['employee_id'] ?>">
+                                    <button type="submit" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-400 hover:text-white border border-slate-700 text-[11px] transition-all"
+                                            title="Remove from Payroll list">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                    </button>
+                                </form>
                             </div>
                         </td>
                     </tr>
@@ -1532,34 +1572,56 @@ require_once __DIR__ . '/includes/sidebar.php';
             <input type="hidden" name="action" value="add_staff_profile">
             <input type="hidden" name="month" value="<?= htmlspecialchars($monthParam) ?>">
             <div>
-                <label class="block text-slate-400 mb-1 font-medium">Select Active Employee *</label>
-                <select name="employee_id" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white">
+                <label class="block text-slate-400 mb-1 font-medium">Select Employee *</label>
+                <select name="employee_id" id="add_emp_select" required onchange="onAddEmpChange()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white">
                     <?php foreach ($unconfiguredStaff as $us): ?>
-                        <option value="<?= (int)$us['id'] ?>">#<?= htmlspecialchars($us['emp_no']) ?> — <?= htmlspecialchars($us['name'] ?: $us['calling_name']) ?> (<?= htmlspecialchars($us['designation']) ?>)</option>
+                        <option value="<?= (int)$us['id'] ?>" data-name="<?= htmlspecialchars($us['name'] ?: $us['calling_name']) ?>">
+                            #<?= htmlspecialchars($us['emp_no']) ?> (ID <?= (int)$us['machine_user_id'] ?>) — <?= htmlspecialchars($us['name'] ?: $us['calling_name']) ?> (<?= htmlspecialchars($us['designation']) ?>)
+                        </option>
                     <?php endforeach; ?>
                 </select>
             </div>
             <div class="grid grid-cols-2 gap-3">
                 <div>
+                    <label class="block text-slate-400 mb-1">Payslip Full Name</label>
+                    <input type="text" name="payslip_name" id="add_payslip_name" placeholder="e.g. Nisali Nadunya" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white">
+                </div>
+                <div>
+                    <label class="block text-amber-400 mb-1 font-semibold">Quick Preset (Optional)</label>
+                    <select id="add_preset" onchange="applyAddStaffPreset()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-amber-500/40 text-amber-200">
+                        <option value="">— Custom —</option>
+                        <option value="nisali">Nisali Nadunya (30k/30k/40k + 10%)</option>
+                        <option value="sonali">Neluka Sonali (30k/40k/20k/20k + 10%)</option>
+                        <option value="kishani">Kishani (30k/15k/10k + Rs.200/Call)</option>
+                        <option value="pavithra">Pavithra Darshan (30k/22.4k)</option>
+                        <option value="duminda">Duminda Kumara (30k/30k/20k)</option>
+                        <option value="lakshana">Lakshana (30k/40k/10k)</option>
+                        <option value="gayathri">Gayathri (30k/20k, No EPF)</option>
+                        <option value="gayanika">Dr. Gayanika (80k/50k/120k, No EPF)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
                     <label class="block text-slate-400 mb-1">Basic Salary</label>
-                    <input type="number" step="0.01" name="basic_salary" value="30000" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono">
+                    <input type="number" step="0.01" name="basic_salary" id="add_basic" value="30000" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono">
                 </div>
                 <div>
                     <label class="block text-slate-400 mb-1">Traveling Allow.</label>
-                    <input type="number" step="0.01" name="traveling_allowance" value="0" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono">
+                    <input type="number" step="0.01" name="traveling_allowance" id="add_trav" value="0" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono">
                 </div>
                 <div>
                     <label class="block text-slate-400 mb-1">Attendance Allow.</label>
-                    <input type="number" step="0.01" name="attendance_allowance" value="0" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono">
+                    <input type="number" step="0.01" name="attendance_allowance" id="add_att" value="0" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono">
                 </div>
                 <div>
                     <label class="block text-slate-400 mb-1">Other Allow.</label>
-                    <input type="number" step="0.01" name="other_allowance" value="0" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono">
+                    <input type="number" step="0.01" name="other_allowance" id="add_oth" value="0" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono">
                 </div>
             </div>
             <div>
                 <label class="block text-slate-400 mb-1">Incentive / Commission Type</label>
-                <select name="commission_mode" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white">
+                <select name="commission_mode" id="add_comm_mode" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white">
                     <option value="additional_days">Additional Days</option>
                     <option value="treatment_10pct">Treatment Commission (10%)</option>
                     <option value="call_200">Call Commission (LKR 200/Call)</option>
@@ -1568,10 +1630,10 @@ require_once __DIR__ . '/includes/sidebar.php';
             </div>
             <div class="flex items-center gap-4 pt-1">
                 <label class="flex items-center gap-2 text-slate-300 cursor-pointer">
-                    <input type="checkbox" name="epf_employee_enabled" value="1" checked class="accent-gold-500"> EPF 8% (Emp)
+                    <input type="checkbox" name="epf_employee_enabled" id="add_epf_emp" value="1" checked class="accent-gold-500"> EPF 8% (Emp)
                 </label>
                 <label class="flex items-center gap-2 text-slate-300 cursor-pointer">
-                    <input type="checkbox" name="epf_employer_enabled" value="1" checked class="accent-purple-500"> EPF 12% &amp; ETF 3%
+                    <input type="checkbox" name="epf_employer_enabled" id="add_epf_co" value="1" checked class="accent-purple-500"> EPF 12% &amp; ETF 3%
                 </label>
             </div>
             <div class="flex justify-end gap-2 pt-3 border-t border-slate-800">
@@ -1591,6 +1653,39 @@ const MONTH_START   = <?= json_encode($monthStartStr) ?>;
 const MONTH_END     = <?= json_encode($monthEndStr) ?>;
 const DAYS_IN_MONTH = <?= (int)$daysInMonth ?>;
 let currentModalRow = null;
+
+function applyAddStaffPreset() {
+    const p = document.getElementById('add_preset').value;
+    const presets = {
+        nisali:   { name: 'Nisali Nadunya',       basic: 30000, trav: 30000, att: 40000, oth: 0,      cm: 'treatment_10pct', e8: true,  e12: true },
+        sonali:   { name: 'Neluka Sonali',        basic: 30000, trav: 40000, att: 20000, oth: 20000,  cm: 'treatment_10pct', e8: true,  e12: true },
+        kishani:  { name: 'Kishani',              basic: 30000, trav: 15000, att: 10000, oth: 0,      cm: 'call_200',        e8: false, e12: true },
+        pavithra: { name: 'Pavithra Darshan',     basic: 30000, trav: 22400, att: 0,     oth: 0,      cm: 'additional_days', e8: true,  e12: true },
+        duminda:  { name: 'Duminda Kumara',       basic: 30000, trav: 30000, att: 0,     oth: 20000,  cm: 'additional_days', e8: true,  e12: true },
+        lakshana: { name: 'Lakshana',             basic: 30000, trav: 40000, att: 10000, oth: 0,      cm: 'additional_days', e8: true,  e12: true },
+        gayathri: { name: 'Gayathri',             basic: 30000, trav: 20000, att: 0,     oth: 0,      cm: 'additional_days', e8: false, e12: false },
+        gayanika: { name: 'Dr. Gayanika Prasangi',basic: 80000, trav: 50000, att: 0,     oth: 120000, cm: 'additional_days', e8: false, e12: false }
+    };
+    const cfg = presets[p];
+    if (!cfg) return;
+    document.getElementById('add_payslip_name').value = cfg.name;
+    document.getElementById('add_basic').value = cfg.basic;
+    document.getElementById('add_trav').value  = cfg.trav;
+    document.getElementById('add_att').value   = cfg.att;
+    document.getElementById('add_oth').value   = cfg.oth;
+    document.getElementById('add_comm_mode').value = cfg.cm;
+    document.getElementById('add_epf_emp').checked = cfg.e8;
+    document.getElementById('add_epf_co').checked  = cfg.e12;
+}
+
+function onAddEmpChange() {
+    const sel = document.getElementById('add_emp_select');
+    const opt = sel && sel.options[sel.selectedIndex];
+    const nameInput = document.getElementById('add_payslip_name');
+    if (opt && nameInput && !nameInput.value) {
+        nameInput.value = opt.getAttribute('data-name') || '';
+    }
+}
 
 function fmtLkr(n) {
     return 'LKR ' + (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
