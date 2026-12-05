@@ -7,6 +7,13 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+// Prevent browser or Hostinger LiteSpeed from serving stale cached HR/Leave pages
+if (!headers_sent()) {
+    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+    header('Pragma: no-cache');
+    header('X-LiteSpeed-Cache-Control: no-cache');
+}
+
 require_once __DIR__ . '/db.php';
 
 function is_logged_in() {
@@ -41,16 +48,34 @@ function require_admin() {
 }
 
 function can_approve_leave($user = null) {
+    global $pdo;
     if (!$user) $user = current_user();
     if (!$user) return false;
     if ($user['role'] === 'admin') return true;
+    if (isset($pdo) && !empty($user['id'])) {
+        try {
+            $st = $pdo->prepare("SELECT can_approve_leave, status FROM employees WHERE id = ? LIMIT 1");
+            $st->execute([(int)$user['id']]);
+            $r = $st->fetch();
+            if ($r) return ($r['status'] === 'active' && (int)$r['can_approve_leave'] === 1);
+        } catch (Exception $e) {}
+    }
     return !empty($user['can_approve_leave']) && $user['can_approve_leave'] == 1;
 }
 
 function can_approve_manual_punch($user = null) {
+    global $pdo;
     if (!$user) $user = current_user();
     if (!$user) return false;
     if ($user['role'] === 'admin') return true;
+    if (isset($pdo) && !empty($user['id'])) {
+        try {
+            $st = $pdo->prepare("SELECT can_approve_manual_punch, status FROM employees WHERE id = ? LIMIT 1");
+            $st->execute([(int)$user['id']]);
+            $r = $st->fetch();
+            if ($r) return ($r['status'] === 'active' && (int)$r['can_approve_manual_punch'] === 1);
+        } catch (Exception $e) {}
+    }
     return !empty($user['can_approve_manual_punch']) && $user['can_approve_manual_punch'] == 1;
 }
 

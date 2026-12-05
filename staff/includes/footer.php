@@ -82,9 +82,10 @@
     if (urlParams.has('error')) showToast('error', urlParams.get('error'));
 
     // ============================================================
-    // SMART 5-SECOND LIVE AUTO-UPDATE ENGINE
-    // Polls every 5 seconds; only refreshes when live data changes,
-    // preserves scroll position, and pauses while typing or modals are open!
+    // RELIABLE 10-SECOND LIVE PULSE AUTO-REFRESH ENGINE
+    // Polls zero-cache api/live_pulse.php every 10 seconds so new
+    // leave applications, approvals by any manager, and punches
+    // appear automatically without manual refresh!
     // ============================================================
     (function initSapphireLiveRefresh() {
         const skipPages = ['upload_attendance.php', 'change_password.php', 'settings.php', 'payroll.php', 'payslip_pdf.php'];
@@ -94,7 +95,6 @@
         const mainEl = document.querySelector('main');
         const savedScrollKey = 'sapphire_scroll_' + curFile;
 
-        // Restore scroll position smoothly after a live update
         if (mainEl) {
             const savedY = sessionStorage.getItem(savedScrollKey);
             if (savedY !== null) {
@@ -103,8 +103,8 @@
             }
         }
 
-        let liveEnabled = localStorage.getItem('sapphire_live_5s') !== 'off';
-        let baselineDigest = null;
+        let liveEnabled = localStorage.getItem('sapphire_live_10s') !== 'off';
+        let baselineSig = null;
         let isChecking = false;
 
         function updateLiveUI(statusText) {
@@ -113,68 +113,58 @@
             if (!dot || !lbl) return;
             if (!liveEnabled) {
                 dot.className = 'w-2 h-2 rounded-full bg-slate-500';
-                lbl.innerText = 'Live Paused';
+                lbl.innerText = 'Auto Paused';
             } else {
                 dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
-                lbl.innerText = statusText || 'Live 5s';
+                lbl.innerText = statusText || 'Live 10s';
             }
         }
 
         window.toggleLiveRefresh = function () {
             liveEnabled = !liveEnabled;
-            localStorage.setItem('sapphire_live_5s', liveEnabled ? 'on' : 'off');
+            localStorage.setItem('sapphire_live_10s', liveEnabled ? 'on' : 'off');
             updateLiveUI();
         };
 
         function isUserBusy() {
             if (document.hidden) return true;
-            // Pause if any modal or mobile drawer is open
+            // Pause if any modal or mobile drawer is currently open
             const openOverlays = document.querySelectorAll('.fixed.inset-0:not(.hidden)');
             if (openOverlays.length > 0) return true;
-            // Pause if user is typing or focused inside a form input/textarea/select
+            // Pause ONLY while typing inside a text input or textarea (not stuck on a dropdown)
             const active = document.activeElement;
-            if (active && ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName)) return true;
+            if (active && (active.tagName === 'TEXTAREA' || (active.tagName === 'INPUT' && !['button', 'submit', 'checkbox', 'radio'].includes((active.type || '').toLowerCase())))) {
+                return true;
+            }
             return false;
-        }
-
-        function extractNormalizedSnapshot(doc) {
-            const m = doc.querySelector('main');
-            if (!m) return '';
-            const clone = m.cloneNode(true);
-            // Strip transient flash alert banners & modal forms so alerts don't trigger false refreshes
-            clone.querySelectorAll('.fixed.inset-0, script, canvas, [class*="bg-emerald-500/10"], [class*="bg-rose-500/10"]').forEach(el => el.remove());
-            const nav = doc.querySelector('aside nav');
-            const navText = nav ? nav.textContent.replace(/\s+/g, ' ').trim() : '';
-            return navText + '||' + clone.textContent.replace(/\s+/g, ' ').trim();
         }
 
         updateLiveUI();
 
-        // Capture initial clean GET snapshot on load (so POST flash banners never cause immediate refresh)
-        async function pollLiveUpdate() {
+        async function pollLivePulse() {
             if (!liveEnabled || isChecking || isUserBusy()) return;
             isChecking = true;
             try {
-                const resp = await fetch(window.location.href, {
+                const resp = await fetch('api/live_pulse.php?_t=' + Date.now(), {
                     method: 'GET',
                     credentials: 'same-origin',
-                    cache: 'no-store',
-                    headers: { 'X-Sapphire-Live': '1' }
+                    cache: 'no-store'
                 });
-                if (!resp.ok || resp.redirected) return;
-                const html = await resp.text();
-                const parsed = new DOMParser().parseFromString(html, 'text/html');
-                const snap = extractNormalizedSnapshot(parsed);
-                if (!snap) return;
+                if (!resp.ok) return;
+                const data = await resp.json();
+                if (!data || !data.ok || !data.sig) return;
 
-                if (baselineDigest === null) {
-                    baselineDigest = snap;
-                } else if (snap !== baselineDigest) {
-                    // Live server data changed -> preserve scroll & cleanly refresh!
+                if (baselineSig === null) {
+                    baselineSig = data.sig;
+                } else if (data.sig !== baselineSig) {
+                    // Live DB state changed (new leave, approval/rejection by another admin, or punch!) -> clean reload!
                     if (mainEl) {
                         sessionStorage.setItem(savedScrollKey, String(mainEl.scrollTop));
                     }
-                    window.location.replace(window.location.href);
+                    const url = new URL(window.location.href);
+                    url.searchParams.delete('success');
+                    url.searchParams.delete('error');
+                    window.location.replace(url.toString());
                     return;
                 }
 
@@ -182,7 +172,7 @@
                 const hh = String(now.getHours()).padStart(2, '0');
                 const mm = String(now.getMinutes()).padStart(2, '0');
                 const ss = String(now.getSeconds()).padStart(2, '0');
-                updateLiveUI(`Live 5s • ${hh}:${mm}:${ss}`);
+                updateLiveUI(`Live 10s • ${hh}:${mm}:${ss}`);
             } catch (e) {
                 // Silent network hiccup ignore
             } finally {
@@ -190,9 +180,9 @@
             }
         }
 
-        // Prime baseline after 1s, then check every 5 seconds
-        setTimeout(pollLiveUpdate, 1000);
-        setInterval(pollLiveUpdate, 5000);
+        // Capture initial DB signature immediately, then check every 10 seconds
+        setTimeout(pollLivePulse, 800);
+        setInterval(pollLivePulse, 10000);
     })();
 </script>
 </body>

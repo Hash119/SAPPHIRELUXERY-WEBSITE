@@ -227,14 +227,15 @@ $pdfFilename = $isBulkAll
         .btn-back { background: #334155; color: #e2e8f0; }
         .btn-back:hover { background: #475569; }
 
-        /* A4 Payslip Sheet (200mm x 280mm fits inside A4 210x297mm with 5mm margins cleanly) */
+        /* A4 Payslip Sheet — Strictly locked to 1 single A4 page (200mm x 281mm inside 4mm margins = 289mm < 297mm) */
         #pdfRoot { max-width: 200mm; margin: 0 auto; }
         .payslip-sheet {
             width: 200mm;
-            min-height: 278mm;
+            height: 281mm;
+            max-height: 281mm;
             background: #ffffff;
             margin: 0 auto 24px;
-            border-radius: 12px;
+            border-radius: 10px;
             overflow: hidden;
             box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
             border: 1px solid #d4c1a0;
@@ -245,153 +246,154 @@ $pdfFilename = $isBulkAll
         }
         .page-break { page-break-after: always; break-after: page; }
 
-        /* Luxury Sapphire Header */
+        /* Luxury Sapphire Header (Compact Executive) */
         .slip-header {
             background: linear-gradient(135deg, #0a2534 0%, #12374a 65%, #1c4e68 100%);
             color: #ffffff;
-            padding: 22px 28px 18px;
-            border-bottom: 4px solid #c5a880;
+            padding: 15px 22px 13px;
+            border-bottom: 3.5px solid #c5a880;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 16px;
+            gap: 14px;
         }
-        .brand-left { display: flex; align-items: center; gap: 14px; }
+        .brand-left { display: flex; align-items: center; gap: 12px; }
         .brand-logo {
-            width: 58px; height: 58px; border-radius: 50%;
-            border: 2.5px solid #dfc9a5; object-fit: cover; background: #fff;
+            width: 48px; height: 48px; border-radius: 50%;
+            border: 2px solid #dfc9a5; object-fit: cover; background: #fff;
         }
         .brand-name {
             font-family: 'Playfair Display', Georgia, serif;
-            font-size: 18px; font-weight: 700; letter-spacing: 0.4px; color: #ffffff; line-height: 1.2;
+            font-size: 16.5px; font-weight: 700; letter-spacing: 0.4px; color: #ffffff; line-height: 1.15;
         }
-        .brand-sub { font-size: 10.5px; color: #dfc9a5; margin-top: 3px; letter-spacing: 0.3px; }
-        .brand-contact { font-size: 9.5px; color: #cbd5e1; margin-top: 2px; }
+        .brand-sub { font-size: 9.5px; color: #dfc9a5; margin-top: 2px; letter-spacing: 0.3px; }
+        .brand-contact { font-size: 9px; color: #cbd5e1; margin-top: 2px; }
 
         .header-right { text-align: right; }
         .doc-label {
             font-family: 'Playfair Display', Georgia, serif;
-            font-size: 20px; font-weight: 700; letter-spacing: 1.5px; color: #f5b853;
+            font-size: 18px; font-weight: 700; letter-spacing: 1.4px; color: #f5b853; line-height: 1.1;
         }
         .month-pill {
-            display: inline-block; margin-top: 5px; padding: 4px 12px; border-radius: 999px;
+            display: inline-block; margin-top: 4px; padding: 3px 10px; border-radius: 999px;
             background: rgba(245, 184, 83, 0.16); border: 1px solid rgba(245, 184, 83, 0.5);
-            color: #fef3c7; font-size: 10.5px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase;
+            color: #fef3c7; font-size: 9.5px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase;
         }
-        .slip-ref { font-size: 9.5px; color: #94a3b8; margin-top: 5px; font-family: monospace; }
+        .slip-ref { font-size: 9px; color: #94a3b8; margin-top: 3px; font-family: monospace; }
 
         /* Body Padding */
-        .slip-body { padding: 20px 28px 16px; flex: 1; }
+        .slip-body { padding: 13px 22px 8px; flex: 1; }
 
         /* Employee Info Card */
         .emp-grid {
-            display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
             background: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #c5a880;
-            border-radius: 10px; padding: 13px 16px; margin-bottom: 18px;
+            border-radius: 8px; padding: 9px 13px; margin-bottom: 11px;
         }
-        .emp-field-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.8px; color: #64748b; font-weight: 700; }
-        .emp-field-val { font-size: 12.5px; font-weight: 700; color: #0a2534; margin-top: 2px; }
-        .emp-field-sub { font-size: 10px; color: #475569; margin-top: 1px; }
+        .emp-field-label { font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.7px; color: #64748b; font-weight: 700; }
+        .emp-field-val { font-size: 11.5px; font-weight: 700; color: #0a2534; margin-top: 1px; }
+        .emp-field-sub { font-size: 9.5px; color: #475569; margin-top: 1px; }
 
         /* Section Title */
         .sec-head {
             display: flex; align-items: center; justify-content: space-between;
-            font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;
-            padding: 7px 12px; border-radius: 7px 7px 0 0;
+            font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.9px;
+            padding: 5.5px 11px; border-radius: 6px 6px 0 0;
         }
         .sec-earn { background: #0a2534; color: #f5b853; }
         .sec-ded  { background: #7f1d1d; color: #fecaca; }
 
         /* Financial Table */
         .fin-table {
-            width: 100%; border-collapse: collapse; margin-bottom: 14px;
-            border: 1px solid #cbd5e1; border-top: none; font-size: 12px;
+            width: 100%; border-collapse: collapse; margin-bottom: 10px;
+            border: 1px solid #cbd5e1; border-top: none; font-size: 11px;
         }
         .fin-table td {
-            padding: 7.5px 12px; border-bottom: 1px solid #e2e8f0;
+            padding: 5.2px 11px; border-bottom: 1px solid #e2e8f0;
         }
         .fin-table tr:nth-child(even) td { background: #fbfcfd; }
         .fin-table td.amt {
-            text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; color: #0f172a; width: 34%;
+            text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; color: #0f172a; width: 32%;
             font-family: 'Plus Jakarta Sans', monospace;
         }
         .fin-table td.lbl { color: #1e293b; font-weight: 500; }
-        .fin-table td.lbl small { display: block; font-size: 10px; color: #64748b; font-weight: 400; margin-top: 1px; }
+        .fin-table td.lbl small { display: block; font-size: 9px; color: #64748b; font-weight: 400; margin-top: 0.5px; line-height: 1.2; }
         .fin-table tr.subtotal td {
             background: #eef4f7 !important; font-weight: 700; color: #0a2534;
-            border-top: 1.5px solid #0a2534; border-bottom: 1.5px solid #0a2534; font-size: 12.5px;
+            border-top: 1.5px solid #0a2534; border-bottom: 1.5px solid #0a2534; font-size: 11.5px; padding: 6px 11px;
         }
         .fin-table tr.subtotal-ded td {
             background: #fef2f2 !important; font-weight: 700; color: #991b1b;
-            border-top: 1.5px solid #991b1b; border-bottom: 1.5px solid #991b1b; font-size: 12.5px;
+            border-top: 1.5px solid #991b1b; border-bottom: 1.5px solid #991b1b; font-size: 11.5px; padding: 6px 11px;
         }
         .fin-table tr.ded-row td.amt { color: #b91c1c; }
 
         /* Bonus + Net Salary Luxury Highlight */
         .bonus-bar {
             display: flex; justify-content: space-between; align-items: center;
-            padding: 8px 14px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px;
-            font-size: 12px; font-weight: 600; color: #92400e; margin-bottom: 12px;
+            padding: 6px 12px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 7px;
+            font-size: 11px; font-weight: 600; color: #92400e; margin-bottom: 9px;
         }
         .net-box {
             background: linear-gradient(135deg, #0a2534 0%, #12374a 100%);
             border: 2px solid #c5a880;
-            border-radius: 12px;
-            padding: 14px 18px;
+            border-radius: 10px;
+            padding: 10px 15px;
             color: #ffffff;
-            margin-bottom: 16px;
+            margin-bottom: 10px;
         }
-        .net-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-        .net-label { font-size: 12px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: #dfc9a5; }
-        .net-value { font-size: 22px; font-weight: 700; color: #ffffff; font-variant-numeric: tabular-nums; }
+        .net-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+        .net-label { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #dfc9a5; }
+        .net-value { font-size: 19px; font-weight: 700; color: #ffffff; font-variant-numeric: tabular-nums; }
         .net-words {
-            margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(223, 201, 165, 0.35);
-            font-size: 10.5px; color: #e2e8f0; font-style: italic;
+            margin-top: 4px; padding-top: 4px; border-top: 1px dashed rgba(223, 201, 165, 0.35);
+            font-size: 9.5px; color: #e2e8f0; font-style: italic;
         }
 
         /* Employer Statutory Card */
         .stat-box {
-            background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 10px;
-            padding: 11px 16px; margin-bottom: 14px;
+            background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 8px;
+            padding: 8px 13px; margin-bottom: 6px;
         }
         .stat-title {
-            font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.9px;
-            color: #5b21b6; margin-bottom: 8px; display: flex; justify-content: space-between;
+            font-size: 8.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px;
+            color: #5b21b6; margin-bottom: 6px; display: flex; justify-content: space-between;
         }
-        .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
         .stat-item {
-            background: #ffffff; border: 1px solid #ede9fe; border-radius: 7px; padding: 7px 10px;
-            display: flex; justify-content: space-between; align-items: center; font-size: 11.5px;
+            background: #ffffff; border: 1px solid #ede9fe; border-radius: 6px; padding: 5px 9px;
+            display: flex; justify-content: space-between; align-items: center; font-size: 10.5px;
         }
         .stat-item span { color: #4c1d95; font-weight: 600; }
         .stat-item strong { color: #1e1b4b; font-variant-numeric: tabular-nums; }
 
         /* Signatures Footer */
         .slip-footer {
-            padding: 14px 28px 20px;
+            padding: 10px 22px 13px;
             border-top: 1px solid #e2e8f0;
             background: #fcfcfd;
         }
-        .sig-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-top: 28px; margin-bottom: 14px; }
-        .sig-line { border-top: 1.5px solid #334155; padding-top: 6px; font-size: 11px; font-weight: 700; color: #0a2534; }
-        .sig-sub { font-size: 9.5px; color: #64748b; font-weight: 400; margin-top: 2px; }
+        .sig-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 44px; margin-top: 20px; margin-bottom: 10px; }
+        .sig-line { border-top: 1.5px solid #334155; padding-top: 5px; font-size: 10.5px; font-weight: 700; color: #0a2534; }
+        .sig-sub { font-size: 9px; color: #64748b; font-weight: 400; margin-top: 1px; }
         .foot-note {
             display: flex; justify-content: space-between; align-items: center;
-            font-size: 9px; color: #64748b; padding-top: 8px; border-top: 1px solid #e2e8f0;
+            font-size: 8.5px; color: #64748b; padding-top: 6px; border-top: 1px solid #e2e8f0;
         }
         .preview-stamp {
-            display: inline-block; padding: 2px 8px; border-radius: 4px;
-            background: #fef3c7; color: #92400e; font-weight: 700; font-size: 9.5px; border: 1px solid #fcd34d;
+            display: inline-block; padding: 1.5px 7px; border-radius: 4px;
+            background: #fef3c7; color: #92400e; font-weight: 700; font-size: 8.5px; border: 1px solid #fcd34d;
         }
 
-        /* Print Media: Crisp A4 Vector PDF */
+        /* Print Media: Crisp Single-Page A4 Vector PDF */
         @page { size: A4 portrait; margin: 5mm; }
         @media print {
             body { background: #ffffff !important; padding: 0 !important; }
             .toolbar { display: none !important; }
             #pdfRoot { max-width: none !important; margin: 0 !important; }
             .payslip-sheet {
-                width: 100% !important; min-height: 282mm !important; margin: 0 !important;
+                width: 100% !important; height: 284mm !important; max-height: 284mm !important;
+                margin: 0 !important; overflow: hidden !important;
                 border-radius: 0 !important; box-shadow: none !important; border: 1px solid #c5a880 !important;
             }
         }
@@ -690,7 +692,7 @@ async function downloadPdfFile() {
 
     try {
         await html2pdf().set({
-            margin:       [5, 5, 5, 5],
+            margin:       [4, 4, 4, 4],
             filename:     <?= json_encode($pdfFilename) ?>,
             image:        { type: 'jpeg', quality: 0.98 },
             html2canvas:  { scale: 2, useCORS: true, logging: false, scrollY: 0 },

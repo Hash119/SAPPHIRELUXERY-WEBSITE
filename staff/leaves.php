@@ -26,13 +26,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($pdo)) {
             $leave = $lStmt->fetch();
 
             if ($leave && $leave['status'] === 'Pending') {
-                // Update leave status
+                // Update leave status atomically (single approver is final for all admins/managers!)
                 $upStmt = $pdo->prepare("
                     UPDATE leaves 
                     SET status = 'Approved', approved_by = ?, approved_at = NOW() 
-                    WHERE id = ?
+                    WHERE id = ? AND status = 'Pending'
                 ");
                 $upStmt->execute([$user['id'], $leaveId]);
+                if ($upStmt->rowCount() === 0) {
+                    $pdo->rollBack();
+                    header('Location: leaves.php?error=' . urlencode("Leave #{$leaveId} was already processed by another approver."));
+                    exit;
+                }
+
+                // Auto-resolve any duplicate Pending leave rows for the exact same employee & dates
+                $dupClose = $pdo->prepare("
+                    UPDATE leaves
+                    SET status = 'Approved', approved_by = ?, approved_at = NOW()
+                    WHERE employee_id = ? AND start_date = ? AND end_date = ? AND status = 'Pending' AND id != ?
+                ");
+                $dupClose->execute([$user['id'], $leave['employee_id'], $leave['start_date'], $leave['end_date'], $leaveId]);
 
                 // Ensure leave_balances row exists & quotas are synced before deducting used days
                 $year = (int)date('Y', strtotime($leave['start_date']));
@@ -89,10 +102,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($pdo)) {
                 }
 
                 $pdo->commit();
-                $message = "Leave #{$leaveId} approved successfully!";
+                header('Location: leaves.php?success=' . urlencode("Leave #{$leaveId} approved successfully! Removed from all pending queues."));
+                exit;
             } else {
                 $pdo->rollBack();
-                $error = "Leave request is already processed or invalid.";
+                header('Location: leaves.php?error=' . urlencode("Leave #{$leaveId} was already processed by another approver."));
+                exit;
             }
         } catch (Exception $e) {
             if ($pdo->inTransaction()) $pdo->rollBack();
@@ -101,13 +116,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($pdo)) {
     } elseif ($action === 'reject' && $canApprove) {
         $reason = trim($_POST['rejection_reason'] ?? 'Not approved by management.');
         try {
+            $lCheck = $pdo->prepare("SELECT employee_id, start_date, end_date, status FROM leaves WHERE id = ?");
+            $lCheck->execute([$leaveId]);
+            $lv = $lCheck->fetch();
+            if (!$lv || $lv['status'] !== 'Pending') {
+                header('Location: leaves.php?error=' . urlencode("Leave #{$leaveId} was already processed by another approver."));
+                exit;
+            }
             $stmt = $pdo->prepare("
                 UPDATE leaves 
                 SET status = 'Rejected', approved_by = ?, approved_at = NOW(), rejection_reason = ? 
-                WHERE id = ?
+                WHERE id = ? AND status = 'Pending'
             ");
             $stmt->execute([$user['id'], $reason, $leaveId]);
-            $message = "Leave #{$leaveId} has been rejected.";
+
+            // Close any duplicate pending submissions for the exact same employee & dates
+            $dupRej = $pdo->prepare("
+                UPDATE leaves
+                SET status = 'Rejected', approved_by = ?, approved_at = NOW(), rejection_reason = ?
+                WHERE employee_id = ? AND start_date = ? AND end_date = ? AND status = 'Pending' AND id != ?
+            ");
+            $dupRej->execute([$user['id'], $reason, $lv['employee_id'], $lv['start_date'], $lv['end_date'], $leaveId]);
+
+            header('Location: leaves.php?success=' . urlencode("Leave #{$leaveId} has been rejected."));
+            exit;
         } catch (Exception $e) {
             $error = "Failed to reject: " . $e->getMessage();
         }
@@ -179,12 +211,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($pdo)) {
                 }
             }
 
+            // Prevent duplicate Pending leave for same employee & same date range
+            $dupCheck = $pdo->prepare("SELECT id FROM leaves WHERE employee_id = ? AND start_date = ? AND end_date = ? AND status = 'Pending' LIMIT 1");
+            $dupCheck->execute([$empId, $start, $end]);
+            if ($dupCheck->fetch()) {
+                header('Location: leaves.php?error=' . urlencode("A pending leave request already exists for {$start} to {$end}."));
+                exit;
+            }
+
             $ins = $pdo->prepare("
                 INSERT INTO leaves (employee_id, leave_type, start_date, end_date, total_days, reason, status)
                 VALUES (?, ?, ?, ?, ?, ?, 'Pending')
             ");
             $ins->execute([$empId, $type, $start, $end, $days, $reason]);
-            $message = "Leave application ({$type} - {$days} day" . ($days == 1 ? '' : 's') . ") submitted successfully for review.";
+            header('Location: leaves.php?success=' . urlencode("Leave application ({$type} - {$days} day" . ($days == 1 ? '' : 's') . ") submitted successfully for review."));
+            exit;
         } catch (Exception $e) {
             $error = "Failed to submit leave: " . $e->getMessage();
         }

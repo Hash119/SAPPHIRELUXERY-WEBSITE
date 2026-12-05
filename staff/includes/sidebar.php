@@ -201,9 +201,9 @@ if (isset($pdo) && $isManager) {
                 <i id="headerThemeIcon" class="fa-solid fa-moon text-sm"></i>
             </button>
 
-            <button type="button" id="liveRefreshToggle" onclick="toggleLiveRefresh()" class="hidden sm:flex items-center gap-2 text-xs text-slate-300 bg-slate-800/60 hover:bg-slate-800 px-3 py-1.5 rounded-full border border-slate-700/50 transition-colors" title="Live 5-second auto-update (click to pause/resume)">
+            <button type="button" id="liveRefreshToggle" onclick="toggleLiveRefresh()" class="hidden sm:flex items-center gap-2 text-xs text-slate-300 bg-slate-800/60 hover:bg-slate-800 px-3 py-1.5 rounded-full border border-slate-700/50 transition-colors" title="Live 10-second auto-update (click to pause/resume)">
                 <span id="liveRefreshDot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span id="liveRefreshLabel">Live 5s</span>
+                <span id="liveRefreshLabel">Live 10s</span>
             </button>
 
             <a href="employee_portal.php" class="flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-gold-400 bg-gold-500/10 hover:bg-gold-500/20 rounded-lg border border-gold-500/20 transition-colors">

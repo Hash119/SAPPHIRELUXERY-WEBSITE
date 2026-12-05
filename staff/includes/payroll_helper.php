@@ -382,7 +382,13 @@ if (!function_exists('ensure_payroll_tables')) {
         ];
 
         try {
-            $emps = $pdo->query("SELECT id, machine_user_id, name, calling_name FROM employees WHERE machine_user_id != 999")->fetchAll();
+            // Always prefer ACTIVE employees first when matching duplicate staff records (e.g., Nisali active vs old inactive duplicate)
+            $emps = $pdo->query("
+                SELECT id, machine_user_id, name, calling_name, status
+                FROM employees
+                WHERE machine_user_id != 999
+                ORDER BY (status = 'active') DESC, id ASC
+            ")->fetchAll();
             if (empty($emps)) return;
 
             $profInsert = $pdo->prepare("
@@ -416,14 +422,25 @@ if (!function_exists('ensure_payroll_tables')) {
 
             foreach ($defaults as $def) {
                 $matchedId = null;
+                $matchedStatus = null;
+                $inactiveDupIds = [];
 
-                // 1. Match by keyword in name or calling_name
+                // 1. Match by keyword in name or calling_name (active rows come first due to ORDER BY)
                 foreach ($emps as $e) {
                     $haystack = strtolower(($e['name'] ?? '') . ' ' . ($e['calling_name'] ?? ''));
+                    $hit = false;
                     foreach ($def['keywords'] as $kw) {
                         if (strpos($haystack, $kw) !== false) {
+                            $hit = true;
+                            break;
+                        }
+                    }
+                    if ($hit) {
+                        if ($matchedId === null) {
                             $matchedId = (int)$e['id'];
-                            break 2;
+                            $matchedStatus = $e['status'] ?? 'active';
+                        } elseif (($e['status'] ?? '') !== 'active') {
+                            $inactiveDupIds[] = (int)$e['id'];
                         }
                     }
                 }
@@ -433,12 +450,41 @@ if (!function_exists('ensure_payroll_tables')) {
                     foreach ($emps as $e) {
                         if ((int)$e['machine_user_id'] === (int)$def['fallback_mid']) {
                             $matchedId = (int)$e['id'];
+                            $matchedStatus = $e['status'] ?? 'active';
                             break;
                         }
                     }
                 }
 
                 if (!$matchedId) continue;
+
+                // 3. Auto-reconcile if an inactive duplicate row (e.g. old Nirsali) previously received the payroll profile
+                if ($matchedStatus === 'active' && !empty($inactiveDupIds)) {
+                    foreach ($inactiveDupIds as $oldId) {
+                        $oldProf = $pdo->prepare("SELECT * FROM employee_salary_profiles WHERE employee_id = ? AND is_payroll_active = 1 LIMIT 1");
+                        $oldProf->execute([$oldId]);
+                        $op = $oldProf->fetch();
+                        if ($op) {
+                            // Copy profile onto active employee if not present yet, then deactivate duplicate's payroll link
+                            $profInsert->execute([
+                                $matchedId,
+                                $op['payslip_name'] ?: $def['payslip_name'],
+                                $op['basic_salary'],
+                                $op['traveling_allowance'],
+                                $op['attendance_allowance'],
+                                $op['other_allowance'],
+                                $op['commission_mode'],
+                                $op['commission_rate'],
+                                $op['epf_employee_enabled'],
+                                $op['epf_employer_enabled'],
+                            ]);
+                            $pdo->prepare("UPDATE employee_salary_profiles SET is_payroll_active = 0 WHERE employee_id = ?")->execute([$oldId]);
+                            // Move any saved monthly records to the active employee ID without breaking unique key
+                            $pdo->prepare("UPDATE IGNORE payroll_records SET employee_id = ? WHERE employee_id = ?")->execute([$matchedId, $oldId]);
+                            $pdo->prepare("DELETE FROM payroll_records WHERE employee_id = ?")->execute([$oldId]);
+                        }
+                    }
+                }
 
                 // Insert recurring profile if not exists
                 $profInsert->execute([

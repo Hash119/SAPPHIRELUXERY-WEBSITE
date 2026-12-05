@@ -104,12 +104,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($pdo)) {
             $error = "Insufficient Annual Leave balance. Requested: {$days} day(s), Available: {$annualRemCheck} day(s) (Entitlement: {$applyBal['annual_total']}, Used: {$applyBal['annual_used']}).{$hint}";
         } else {
             try {
-                $ins = $pdo->prepare("
-                    INSERT INTO leaves (employee_id, leave_type, start_date, end_date, total_days, reason, status)
-                    VALUES (?, ?, ?, ?, ?, ?, 'Pending')
-                ");
-                $ins->execute([$empId, $type, $start, $end, $days, $reason]);
-                $message = "Leave application ({$type} - {$days} day" . ($days == 1 ? '' : 's') . ") submitted successfully! Management will review and authorize it.";
+                // Prevent duplicate Pending submission on double-click or page refresh
+                $dupChk = $pdo->prepare("SELECT id FROM leaves WHERE employee_id = ? AND start_date = ? AND end_date = ? AND status = 'Pending' LIMIT 1");
+                $dupChk->execute([$empId, $start, $end]);
+                if ($dupChk->fetch()) {
+                    $error = "You already have a pending leave request for {$start}" . ($end !== $start ? " to {$end}" : "") . ".";
+                } else {
+                    $ins = $pdo->prepare("
+                        INSERT INTO leaves (employee_id, leave_type, start_date, end_date, total_days, reason, status)
+                        VALUES (?, ?, ?, ?, ?, ?, 'Pending')
+                    ");
+                    $ins->execute([$empId, $type, $start, $end, $days, $reason]);
+                    header('Location: employee_portal.php?success=' . urlencode("Leave application ({$type} - {$days} day" . ($days == 1 ? '' : 's') . ") submitted successfully!"));
+                    exit;
+                }
             } catch (Exception $e) {
                 $error = "Error: " . $e->getMessage();
             }
