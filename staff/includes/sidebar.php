@@ -7,6 +7,7 @@ $user = current_user();
 $isAdmin = $user && $user['role'] === 'admin';
 $isManager = $user && in_array($user['role'], ['admin', 'manager', 'supervisor']);
 $canApprove = can_approve_leave($user);
+$canPayroll = can_access_payroll($user);
 $currentPage = basename($_SERVER['PHP_SELF']);
 
 // Pending counts for badges
@@ -121,7 +122,7 @@ if (isset($pdo) && $isManager) {
                 <span class="font-medium">Reports (Timesheet & Staff)</span>
             </a>
 
-            <?php if ($isAdmin): ?>
+            <?php if ($canPayroll): ?>
             <a href="payroll.php" class="group flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all <?= $currentPage === 'payroll.php' ? 'active-nav bg-gold-500/15 text-gold-400 border border-gold-500/30' : 'nav-item text-slate-300 hover:bg-slate-800/60 hover:text-white' ?>">
                 <div class="flex items-center gap-3">
                     <span class="w-8 h-8 rounded-lg flex items-center justify-center bg-emerald-500/15 text-emerald-400 group-hover:bg-emerald-500 group-hover:text-white transition-all shrink-0 shadow-sm">
@@ -129,9 +130,11 @@ if (isset($pdo) && $isManager) {
                     </span>
                     <span class="font-medium">Payroll &amp; Salary Slips</span>
                 </div>
-                <span class="px-1.5 py-0.5 text-[10px] font-bold bg-gold-500/20 text-gold-400 rounded border border-gold-500/30 font-mono">PDF</span>
+                <span class="px-1.5 py-0.5 text-[10px] font-bold bg-gold-500/20 text-gold-400 rounded border border-gold-500/30 font-mono"><i class="fa-solid fa-lock text-[9px] mr-0.5"></i>PDF</span>
             </a>
+            <?php endif; ?>
 
+            <?php if ($isAdmin): ?>
             <a href="settings.php" class="group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all <?= $currentPage === 'settings.php' ? 'active-nav bg-gold-500/15 text-gold-400 border border-gold-500/30' : 'nav-item text-slate-300 hover:bg-slate-800/60 hover:text-white' ?>">
                 <span class="w-8 h-8 rounded-lg flex items-center justify-center bg-amber-600/15 text-amber-500 group-hover:bg-amber-600 group-hover:text-white transition-all shrink-0 shadow-sm">
                     <i class="fa-solid fa-sliders text-xs"></i>
@@ -259,14 +262,16 @@ if (isset($pdo) && $isManager) {
                         <span class="w-7 h-7 rounded-lg flex items-center justify-center bg-indigo-500/15 text-indigo-400 shrink-0"><i class="fa-solid fa-file-invoice text-xs"></i></span>
                         <span>Reports</span>
                     </a>
-                    <?php if ($isAdmin): ?>
+                    <?php if ($canPayroll): ?>
                     <a href="payroll.php" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800">
                         <span class="flex items-center gap-3">
                             <span class="w-7 h-7 rounded-lg flex items-center justify-center bg-emerald-500/15 text-emerald-400 shrink-0"><i class="fa-solid fa-money-check-dollar text-xs"></i></span>
                             <span>Payroll &amp; Salary Slips</span>
                         </span>
-                        <span class="text-[10px] font-bold bg-gold-500/20 text-gold-400 px-1.5 py-0.5 rounded">PDF</span>
+                        <span class="text-[10px] font-bold bg-gold-500/20 text-gold-400 px-1.5 py-0.5 rounded"><i class="fa-solid fa-lock text-[9px] mr-0.5"></i>PDF</span>
                     </a>
+                    <?php endif; ?>
+                    <?php if ($isAdmin): ?>
                     <a href="settings.php" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800">
                         <span class="w-7 h-7 rounded-lg flex items-center justify-center bg-amber-600/15 text-amber-500 shrink-0"><i class="fa-solid fa-sliders text-xs"></i></span>
                         <span>Settings</span>

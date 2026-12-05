@@ -59,3 +59,59 @@ function is_admin_or_manager($user = null) {
     if (!$user) return false;
     return in_array($user['role'], ['admin', 'manager', 'supervisor']);
 }
+
+/**
+ * Dedicated Payroll Access Permission (live-checked from DB so changes apply immediately).
+ * Only users explicitly granted `can_access_payroll = 1` can see or open Payroll & Salary Slips.
+ */
+function can_access_payroll($user = null) {
+    global $pdo;
+    if (!$user) $user = current_user();
+    if (!$user || empty($user['id'])) return false;
+
+    if (isset($pdo)) {
+        try {
+            $stmt = $pdo->prepare("SELECT can_access_payroll, status FROM employees WHERE id = ? LIMIT 1");
+            $stmt->execute([(int)$user['id']]);
+            $row = $stmt->fetch();
+            if ($row) {
+                return ($row['status'] === 'active' && (int)$row['can_access_payroll'] === 1);
+            }
+        } catch (Exception $e) {}
+    }
+    return !empty($user['can_access_payroll']) && (int)$user['can_access_payroll'] === 1;
+}
+
+function require_payroll_access() {
+    require_login();
+    if (!can_access_payroll()) {
+        header('Location: dashboard.php?error=' . urlencode('Access Denied: Dedicated Payroll permission is required.'));
+        exit;
+    }
+}
+
+/**
+ * Second-layer Dedicated Payroll Vault Password Lock (30-min inactivity auto-lock)
+ */
+function get_payroll_vault_hash() {
+    return get_setting('payroll_vault_password_hash', '');
+}
+
+function is_payroll_vault_unlocked() {
+    $hash = get_payroll_vault_hash();
+    if (empty($hash)) return false; // Must set up a dedicated Payroll Password first
+    if (empty($_SESSION['payroll_vault_unlocked']) || empty($_SESSION['payroll_vault_at'])) {
+        return false;
+    }
+    // Auto-lock after 30 minutes of inactivity
+    if ((time() - (int)$_SESSION['payroll_vault_at']) > 1800) {
+        unset($_SESSION['payroll_vault_unlocked'], $_SESSION['payroll_vault_at']);
+        return false;
+    }
+    $_SESSION['payroll_vault_at'] = time();
+    return true;
+}
+
+function lock_payroll_vault() {
+    unset($_SESSION['payroll_vault_unlocked'], $_SESSION['payroll_vault_at']);
+}

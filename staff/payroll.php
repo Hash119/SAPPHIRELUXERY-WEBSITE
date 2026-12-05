@@ -10,7 +10,7 @@ require_once __DIR__ . '/config/auth.php';
 require_once __DIR__ . '/config/db.php';
 require_once __DIR__ . '/includes/holidays.php';
 require_once __DIR__ . '/includes/payroll_helper.php';
-require_admin();
+require_payroll_access();
 
 $user = current_user();
 $pageTitle = 'Payroll & Salary Slips';
@@ -21,6 +21,138 @@ $error = '';
 if (isset($pdo)) {
     ensure_payroll_tables($pdo);
     seed_default_payroll_profiles($pdo);
+}
+
+// ======================================================
+// DEDICATED PAYROLL VAULT LOCK / PASSWORD GATE (LAYER 2)
+// ======================================================
+$vaultHash = get_payroll_vault_hash();
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($pdo)) {
+    $vaultAction = $_POST['vault_action'] ?? '';
+
+    if ($vaultAction === 'setup_vault' && empty($vaultHash)) {
+        $p1 = trim($_POST['vault_password'] ?? '');
+        $p2 = trim($_POST['vault_password_confirm'] ?? '');
+        if (strlen($p1) < 4) {
+            $error = "Payroll password must be at least 4 characters.";
+        } elseif ($p1 !== $p2) {
+            $error = "Passwords do not match. Please re-enter.";
+        } else {
+            $newHash = password_hash($p1, PASSWORD_DEFAULT);
+            $sStmt = $pdo->prepare("
+                INSERT INTO settings (setting_key, setting_value, description)
+                VALUES ('payroll_vault_password_hash', ?, 'Dedicated confidential Payroll Vault password hash')
+                ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)
+            ");
+            $sStmt->execute([$newHash]);
+            $vaultHash = $newHash;
+            $_SESSION['payroll_vault_unlocked'] = true;
+            $_SESSION['payroll_vault_at'] = time();
+            $message = "🔒 Dedicated Payroll Vault Password created & unlocked! Only people with both Payroll Permission and this password can view salaries.";
+        }
+    } elseif ($vaultAction === 'unlock_vault' && !empty($vaultHash)) {
+        $pw = trim($_POST['vault_password'] ?? '');
+        if (password_verify($pw, $vaultHash)) {
+            $_SESSION['payroll_vault_unlocked'] = true;
+            $_SESSION['payroll_vault_at'] = time();
+            $message = "🔓 Payroll Vault unlocked cleanly.";
+        } else {
+            $error = "❌ Incorrect Payroll Vault Password. Access denied.";
+        }
+    } elseif ($vaultAction === 'lock_vault') {
+        lock_payroll_vault();
+        header('Location: payroll.php?success=' . urlencode('Payroll Vault locked securely.'));
+        exit;
+    } elseif ($vaultAction === 'change_vault_password' && is_payroll_vault_unlocked()) {
+        $curPw = trim($_POST['current_vault_password'] ?? '');
+        $newP1 = trim($_POST['new_vault_password'] ?? '');
+        $newP2 = trim($_POST['new_vault_password_confirm'] ?? '');
+        if (!password_verify($curPw, $vaultHash)) {
+            $error = "❌ Current Payroll Password is incorrect.";
+        } elseif (strlen($newP1) < 4) {
+            $error = "New Payroll Password must be at least 4 characters.";
+        } elseif ($newP1 !== $newP2) {
+            $error = "New passwords do not match.";
+        } else {
+            $newHash = password_hash($newP1, PASSWORD_DEFAULT);
+            $sStmt = $pdo->prepare("UPDATE settings SET setting_value = ? WHERE setting_key = 'payroll_vault_password_hash'");
+            $sStmt->execute([$newHash]);
+            $vaultHash = $newHash;
+            $message = "✅ Dedicated Payroll Vault Password updated successfully!";
+        }
+    }
+}
+
+// If Vault is NOT unlocked yet, render ONLY the Secure Vault Gate (hide all salaries, CSV & PDF!)
+if (!is_payroll_vault_unlocked()) {
+    require_once __DIR__ . '/includes/header.php';
+    require_once __DIR__ . '/includes/sidebar.php';
+    $isFirstSetup = empty($vaultHash);
+    ?>
+    <div class="max-w-md mx-auto mt-8 sm:mt-14">
+        <div class="rounded-3xl bg-slate-900/95 border border-gold-500/40 shadow-2xl overflow-hidden">
+            <div class="p-6 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 border-b border-gold-500/25 text-center">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-gold-500/15 border border-gold-500/40 text-gold-400 flex items-center justify-center text-2xl mb-3 shadow-lg">
+                    <i class="fa-solid <?= $isFirstSetup ? 'fa-shield-halved' : 'fa-vault' ?>"></i>
+                </div>
+                <span class="inline-block px-3 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-300 text-[10px] font-bold uppercase tracking-widest mb-2">
+                    Confidential • Restricted Payroll Access
+                </span>
+                <h2 class="font-serif text-xl font-bold text-white">
+                    <?= $isFirstSetup ? 'Create Dedicated Payroll Password' : 'Unlock Payroll Vault' ?>
+                </h2>
+                <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">
+                    <?= $isFirstSetup
+                        ? 'Set a separate secret password for Payroll & Salary Slips. Even if someone knows your HR portal login, they cannot view salaries without this password.'
+                        : 'Enter your dedicated Payroll Vault password to access employee salaries, commissions, and PDF pay slips.' ?>
+                </p>
+            </div>
+
+            <div class="p-6 space-y-4">
+                <?php if ($error): ?>
+                    <div class="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-medium">
+                        <?= htmlspecialchars($error) ?>
+                    </div>
+                <?php endif; ?>
+
+                <form method="POST" class="space-y-4">
+                    <input type="hidden" name="vault_action" value="<?= $isFirstSetup ? 'setup_vault' : 'unlock_vault' ?>">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">
+                            <?= $isFirstSetup ? 'New Secret Payroll Password / PIN *' : 'Payroll Vault Password *' ?>
+                        </label>
+                        <input type="password" name="vault_password" required autofocus minlength="4"
+                               placeholder="<?= $isFirstSetup ? 'Enter a private password or PIN (min 4 chars)' : 'Enter Payroll Password' ?>"
+                               class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:border-gold-500 focus:outline-none">
+                    </div>
+
+                    <?php if ($isFirstSetup): ?>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Confirm Payroll Password *</label>
+                        <input type="password" name="vault_password_confirm" required minlength="4"
+                               placeholder="Re-enter Payroll Password"
+                               class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:border-gold-500 focus:outline-none">
+                    </div>
+                    <?php endif; ?>
+
+                    <button type="submit"
+                            class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-gold-600 hover:from-amber-400 hover:to-gold-500 text-slate-950 font-bold text-xs uppercase tracking-wider shadow-lg transition-all flex items-center justify-center gap-2">
+                        <i class="fa-solid <?= $isFirstSetup ? 'fa-key' : 'fa-unlock-keyhole' ?>"></i>
+                        <span><?= $isFirstSetup ? 'Set Password & Open Payroll' : 'Unlock Payroll Dashboard' ?></span>
+                    </button>
+                </form>
+
+                <div class="pt-3 border-t border-slate-800 text-[11px] text-slate-500 flex items-center justify-between">
+                    <span><i class="fa-solid fa-clock mr-1 text-gold-500"></i>Auto-locks after 30 mins idle</span>
+                    <a href="dashboard.php" class="text-slate-400 hover:text-white font-medium">← Back to Dashboard</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <?php
+    require_once __DIR__ . '/includes/footer.php';
+    exit;
 }
 
 // Default month: previous completed month (e.g., in Dec 2026 -> defaults to 2026-11 November 2026)
@@ -608,6 +740,23 @@ require_once __DIR__ . '/includes/sidebar.php';
                     <i class="fa-solid fa-file-csv"></i>
                     <span>Export CSV</span>
                 </a>
+
+                <button type="button" onclick="document.getElementById('vaultPwModal').classList.remove('hidden')"
+                        class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-gold-400 border border-slate-700 font-semibold text-xs transition-all"
+                        title="Change Dedicated Payroll Vault Password">
+                    <i class="fa-solid fa-key"></i>
+                    <span class="hidden sm:inline">Vault PW</span>
+                </button>
+
+                <form method="POST" class="inline">
+                    <input type="hidden" name="vault_action" value="lock_vault">
+                    <button type="submit"
+                            class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 font-bold text-xs transition-all"
+                            title="Lock Payroll Vault immediately">
+                        <i class="fa-solid fa-lock"></i>
+                        <span>Lock</span>
+                    </button>
+                </form>
             </div>
         </div>
     </div>
@@ -1489,5 +1638,38 @@ function recalcModal() {
     document.getElementById('sum_net').innerText   = fmtLkr(net);
 }
 </script>
+
+<!-- ========================================================================= -->
+<!-- MODAL: CHANGE DEDICATED PAYROLL VAULT PASSWORD                            -->
+<!-- ========================================================================= -->
+<div id="vaultPwModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-3xl bg-slate-900 border border-gold-500/40 shadow-2xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+            <h3 class="font-serif font-bold text-white text-base flex items-center gap-2">
+                <i class="fa-solid fa-key text-gold-400"></i> Change Payroll Password
+            </h3>
+            <button type="button" onclick="document.getElementById('vaultPwModal').classList.add('hidden')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form method="POST" class="p-5 space-y-3.5 text-xs">
+            <input type="hidden" name="vault_action" value="change_vault_password">
+            <div>
+                <label class="block text-slate-400 mb-1">Current Payroll Password *</label>
+                <input type="password" name="current_vault_password" required class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white">
+            </div>
+            <div>
+                <label class="block text-slate-400 mb-1">New Payroll Password (min 4 chars) *</label>
+                <input type="password" name="new_vault_password" required minlength="4" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white">
+            </div>
+            <div>
+                <label class="block text-slate-400 mb-1">Confirm New Password *</label>
+                <input type="password" name="new_vault_password_confirm" required minlength="4" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white">
+            </div>
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
+                <button type="button" onclick="document.getElementById('vaultPwModal').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 font-semibold">Cancel</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-slate-950 font-bold">Update Password</button>
+            </div>
+        </form>
+    </div>
+</div>
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>

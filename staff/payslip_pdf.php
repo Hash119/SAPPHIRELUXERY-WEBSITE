@@ -9,7 +9,12 @@ require_once __DIR__ . '/config/auth.php';
 require_once __DIR__ . '/config/db.php';
 require_once __DIR__ . '/includes/holidays.php';
 require_once __DIR__ . '/includes/payroll_helper.php';
-require_admin();
+require_payroll_access();
+
+if (!is_payroll_vault_unlocked()) {
+    header('Location: payroll.php?error=' . urlencode('Please unlock the Payroll Vault with your Payroll Password first.'));
+    exit;
+}
 
 if (isset($pdo)) {
     ensure_payroll_tables($pdo);

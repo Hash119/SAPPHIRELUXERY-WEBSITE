@@ -12,6 +12,7 @@ if (!is_admin_or_manager($user)) {
 }
 
 $isAdmin = ($user['role'] === 'admin');
+$canManagePayrollAccess = can_access_payroll($user);
 $pageTitle = 'Employee Directory & Permissions';
 $message = '';
 $error = '';
@@ -165,6 +166,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($pdo)) {
 
         $canApproveLeave = isset($_POST['can_approve_leave']) ? 1 : 0;
         $canApprovePunch = isset($_POST['can_approve_manual_punch']) ? 1 : 0;
+        $canAccessPayroll = ($canManagePayrollAccess && isset($_POST['can_access_payroll'])) ? 1 : 0;
         $password = trim($_POST['password'] ?? '');
 
         if (empty($empNo)) {
@@ -178,11 +180,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($pdo)) {
                 try {
                     $stmt = $pdo->prepare("
                         INSERT INTO employees 
-                        (machine_user_id, emp_no, name, calling_name, email, phone, gender, department, designation, employment_type, probation_months, probation_end_date, join_date, appointment_date, custom_leave_enabled, custom_annual_quota, custom_casual_quota, custom_monthly_quota, custom_medical_quota, shift_start, shift_end, grace_period_mins, maternity_eligible, role, can_approve_leave, can_approve_manual_punch, password, plain_token, status)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        (machine_user_id, emp_no, name, calling_name, email, phone, gender, department, designation, employment_type, probation_months, probation_end_date, join_date, appointment_date, custom_leave_enabled, custom_annual_quota, custom_casual_quota, custom_monthly_quota, custom_medical_quota, shift_start, shift_end, grace_period_mins, maternity_eligible, role, can_approve_leave, can_approve_manual_punch, can_access_payroll, password, plain_token, status)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ");
                     $stmt->execute([
-                        $machineId, $empNo, $name, $callingName, $email, $phone, $gender, $department, $designation, $employmentType, $probationMonths, $probationEndDate, $joinDate, $appointmentDate, $customLeaveEnabled, $customAnnualQuota, $customCasualQuota, $customMonthlyQuota, $customMedicalQuota, $shiftStart, $shiftEnd, $graceMins, $maternityEligible, $role, $canApproveLeave, $canApprovePunch, $hash, $plainPw, $status
+                        $machineId, $empNo, $name, $callingName, $email, $phone, $gender, $department, $designation, $employmentType, $probationMonths, $probationEndDate, $joinDate, $appointmentDate, $customLeaveEnabled, $customAnnualQuota, $customCasualQuota, $customMonthlyQuota, $customMedicalQuota, $shiftStart, $shiftEnd, $graceMins, $maternityEligible, $role, $canApproveLeave, $canApprovePunch, $canAccessPayroll, $hash, $plainPw, $status
                     ]);
                 } catch (Exception $eCol) {
                     $stmt = $pdo->prepare("
@@ -223,6 +225,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($pdo)) {
                     $customLeaveEnabled, $customAnnualQuota, $customCasualQuota, $customMonthlyQuota, $customMedicalQuota,
                     $shiftStart, $shiftEnd, $graceMins, $maternityEligible, $role, $status, $canApproveLeave, $canApprovePunch
                 ];
+
+                if ($canManagePayrollAccess) {
+                    $sql .= ", can_access_payroll = ?";
+                    $params[] = $canAccessPayroll;
+                }
 
                 if (!empty($password)) {
                     $sql .= ", password = ?, plain_token = ?";
@@ -498,13 +505,20 @@ require_once __DIR__ . '/includes/sidebar.php';
                                 </td>
 
                                 <td class="py-3.5 px-4">
-                                    <?php if ($emp['can_approve_leave'] || $emp['role'] === 'admin'): ?>
-                                        <span class="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-400">
-                                            <i class="fa-solid fa-check"></i> Can Approve
-                                        </span>
-                                    <?php else: ?>
-                                        <span class="text-slate-600 text-[11px]">No</span>
-                                    <?php endif; ?>
+                                    <div class="flex flex-col gap-1">
+                                        <?php if ($emp['can_approve_leave'] || $emp['role'] === 'admin'): ?>
+                                            <span class="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-400">
+                                                <i class="fa-solid fa-check"></i> Can Approve
+                                            </span>
+                                        <?php else: ?>
+                                            <span class="text-slate-600 text-[11px]">No</span>
+                                        <?php endif; ?>
+                                        <?php if ($canManagePayrollAccess && !empty($emp['can_access_payroll'])): ?>
+                                            <span class="inline-flex items-center gap-1 text-[10px] font-bold text-gold-400">
+                                                <i class="fa-solid fa-lock"></i> Payroll Access
+                                            </span>
+                                        <?php endif; ?>
+                                    </div>
                                 </td>
 
                                 <td class="py-3.5 px-4 text-right whitespace-nowrap space-x-1">
@@ -835,6 +849,12 @@ require_once __DIR__ . '/includes/sidebar.php';
                     <input type="checkbox" name="can_approve_manual_punch" id="f_can_approve_manual_punch" class="w-4 h-4 rounded text-gold-500 focus:ring-gold-500 bg-slate-900 border-slate-700">
                     <span class="text-xs text-slate-300">Can authorize manual in / out attendance requests</span>
                 </label>
+                <?php if ($canManagePayrollAccess): ?>
+                <label class="flex items-center gap-3 cursor-pointer pt-2 mt-2 border-t border-slate-800">
+                    <input type="checkbox" name="can_access_payroll" id="f_can_access_payroll" class="w-4 h-4 rounded text-amber-500 focus:ring-amber-500 bg-slate-900 border-amber-500/50">
+                    <span class="text-xs text-amber-300 font-semibold"><i class="fa-solid fa-lock mr-1"></i>Dedicated Payroll &amp; Salary Slips Access (Confidential — hidden from all other staff)</span>
+                </label>
+                <?php endif; ?>
             </div>
 
             <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
@@ -968,6 +988,8 @@ require_once __DIR__ . '/includes/sidebar.php';
         document.getElementById('f_status').value = 'active';
         document.getElementById('f_can_approve_leave').checked = false;
         document.getElementById('f_can_approve_manual_punch').checked = false;
+        const payChkNew = document.getElementById('f_can_access_payroll');
+        if (payChkNew) payChkNew.checked = false;
         document.getElementById('f_maternity_eligible').checked = false;
         document.getElementById('f_password').value = '123456';
 
@@ -1038,6 +1060,8 @@ require_once __DIR__ . '/includes/sidebar.php';
         document.getElementById('f_status').value = emp.status || 'active';
         document.getElementById('f_can_approve_leave').checked = emp.can_approve_leave == 1;
         document.getElementById('f_can_approve_manual_punch').checked = emp.can_approve_manual_punch == 1;
+        const payChkEdit = document.getElementById('f_can_access_payroll');
+        if (payChkEdit) payChkEdit.checked = emp.can_access_payroll == 1;
         document.getElementById('f_maternity_eligible').checked = emp.maternity_eligible == 1;
         document.getElementById('f_password').value = '';
 

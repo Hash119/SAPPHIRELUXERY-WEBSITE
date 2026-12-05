@@ -52,6 +52,12 @@ try {
             $pdo->exec("ALTER TABLE employees ADD COLUMN custom_monthly_quota DECIMAL(4,1) NULL DEFAULT 4.0 AFTER custom_casual_quota");
             $pdo->exec("ALTER TABLE employees ADD COLUMN custom_medical_quota DECIMAL(4,1) NULL DEFAULT 7.0 AFTER custom_monthly_quota");
         }
+        $colsPayrollPerm = $pdo->query("SHOW COLUMNS FROM employees LIKE 'can_access_payroll'")->fetchAll();
+        if (empty($colsPayrollPerm)) {
+            $pdo->exec("ALTER TABLE employees ADD COLUMN can_access_payroll TINYINT(1) NOT NULL DEFAULT 0 AFTER can_approve_manual_punch");
+            // Grant initial payroll access ONLY to the Super Admin account (#999 / 0000)
+            $pdo->exec("UPDATE employees SET can_access_payroll = 1 WHERE machine_user_id = 999 OR emp_no = '0000'");
+        }
     } catch (Exception $ign) {}
 
     // Auto-migrate Medical Leave default quota from 14 -> 7 days (for non-custom staff)
