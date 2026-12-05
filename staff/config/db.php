@@ -85,6 +85,12 @@ try {
 
     // Dynamic Leave Calculator
     require_once __DIR__ . '/../includes/leave_calculator.php';
+
+    // Payroll & Automated Salary Slips Helper
+    if (file_exists(__DIR__ . '/../includes/payroll_helper.php')) {
+        require_once __DIR__ . '/../includes/payroll_helper.php';
+        ensure_payroll_tables($pdo);
+    }
 } catch (PDOException $e) {
     // If running in development or before configuring Hostinger credentials, show a friendly setup message
     $db_connection_error = $e->getMessage();

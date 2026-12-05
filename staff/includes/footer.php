@@ -87,7 +87,7 @@
     // preserves scroll position, and pauses while typing or modals are open!
     // ============================================================
     (function initSapphireLiveRefresh() {
-        const skipPages = ['upload_attendance.php', 'change_password.php', 'settings.php'];
+        const skipPages = ['upload_attendance.php', 'change_password.php', 'settings.php', 'payroll.php', 'payslip_pdf.php'];
         const curFile = (window.location.pathname.split('/').pop() || '').toLowerCase();
         if (skipPages.includes(curFile)) return;
 
