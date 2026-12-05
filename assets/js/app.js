@@ -134,15 +134,26 @@ function initNavigation() {
 /* -------------------------------------------------------------------------- */
 /* 3. Treatments Showcase & Category Filter                                    */
 /* -------------------------------------------------------------------------- */
+let liveTreatmentsCache = null;
+
+function getLiveTreatmentsList() {
+  if (Array.isArray(liveTreatmentsCache) && liveTreatmentsCache.length > 0) {
+    return liveTreatmentsCache;
+  }
+  return typeof getStoredTreatments === 'function' ? getStoredTreatments() : TREATMENTS_DATA;
+}
+
 function initTreatmentsGrid() {
   const container = document.getElementById('treatments-grid');
   const filterButtons = document.querySelectorAll('.treatment-filter-btn');
 
   if (!container) return;
 
-  const treatments = typeof getStoredTreatments === 'function' ? getStoredTreatments() : TREATMENTS_DATA;
+  let activeFilter = 'all';
 
   const renderCards = (filter = 'all') => {
+    activeFilter = filter;
+    const treatments = getLiveTreatmentsList();
     container.innerHTML = '';
     const filtered = filter === 'all' 
       ? treatments 
@@ -207,6 +218,18 @@ function initTreatmentsGrid() {
 
   // Initial render
   renderCards('all');
+
+  // Fetch latest live server-saved treatments so Admin Portal updates show for EVERY visitor immediately!
+  fetch('backend/treatments_api.php', { cache: 'no-store' })
+    .then(r => r.ok ? r.json() : null)
+    .then(data => {
+      if (data && data.status === 'success' && Array.isArray(data.treatments) && data.treatments.length > 0) {
+        liveTreatmentsCache = data.treatments;
+        try { if (typeof saveStoredTreatments === 'function') saveStoredTreatments(data.treatments); } catch (e) {}
+        renderCards(activeFilter);
+      }
+    })
+    .catch(() => {});
 
   // Filter button clicks
   filterButtons.forEach(btn => {
@@ -303,7 +326,7 @@ function initTreatmentModal() {
   });
 
   window.openTreatmentModal = (id) => {
-    const treatments = typeof getStoredTreatments === 'function' ? getStoredTreatments() : TREATMENTS_DATA;
+    const treatments = getLiveTreatmentsList();
     const treatment = treatments.find(t => t.id === id);
     if (!treatment) return;
 

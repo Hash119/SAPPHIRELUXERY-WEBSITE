@@ -52,7 +52,8 @@ if ($file['error'] !== UPLOAD_ERR_OK) {
     exit;
 }
 
-$mediaType = ($_POST['media_type'] ?? 'video') === 'poster' ? 'poster' : 'video';
+$rawMediaType = $_POST['media_type'] ?? 'video';
+$mediaType = in_array($rawMediaType, ['poster', 'treatment'], true) ? $rawMediaType : 'video';
 $origName  = $file['name'] ?? '';
 $ext       = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
 
@@ -100,14 +101,16 @@ if ($mediaType === 'video') {
         exit;
     }
 
-    $targetDir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'Photos' . DIRECTORY_SEPARATOR . 'reels';
+    $subFolder = ($mediaType === 'treatment') ? 'treatments' : 'reels';
+    $prefix    = ($mediaType === 'treatment') ? 'treatment_' : 'poster_';
+    $targetDir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'Photos' . DIRECTORY_SEPARATOR . $subFolder;
     if (!is_dir($targetDir)) {
         @mkdir($targetDir, 0755, true);
     }
 
-    $newFile  = 'poster_' . date('Ymd_His') . '_' . bin2hex(random_bytes(3)) . '.' . $ext;
+    $newFile  = $prefix . date('Ymd_His') . '_' . bin2hex(random_bytes(3)) . '.' . $ext;
     $destPath = $targetDir . DIRECTORY_SEPARATOR . $newFile;
-    $publicUrl = 'Photos/reels/' . $newFile;
+    $publicUrl = 'Photos/' . $subFolder . '/' . $newFile;
 }
 
 if (!@move_uploaded_file($file['tmp_name'], $destPath)) {

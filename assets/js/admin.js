@@ -45,6 +45,42 @@ function initAdminAuth() {
   }
 }
 
+let liveTreatmentsCache = null;
+
+function getAdminTreatments() {
+  if (Array.isArray(liveTreatmentsCache) && liveTreatmentsCache.length > 0) {
+    return liveTreatmentsCache;
+  }
+  return getStoredTreatments();
+}
+
+async function syncTreatmentsToServer(treatments) {
+  liveTreatmentsCache = treatments;
+  try {
+    saveStoredTreatments(treatments);
+  } catch (e) {
+    // Ignore localStorage quota errors; server JSON is the primary live store
+  }
+  try {
+    const resp = await fetch('backend/treatments_api.php', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Admin-Token': 'SapphireCMS2026!'
+      },
+      body: JSON.stringify({ treatments })
+    });
+    const data = await resp.json().catch(() => null);
+    if (!resp.ok || !data || data.status !== 'success') {
+      throw new Error((data && data.message) || ('Server error HTTP ' + resp.status));
+    }
+    return true;
+  } catch (err) {
+    showToast('Server save failed: ' + err.message, 'error');
+    return false;
+  }
+}
+
 function syncReelsToServer(reels) {
   try {
     saveStoredReels(reels);
@@ -69,7 +105,18 @@ function bootstrapCMS() {
   initImageUploaders();
   initFormSubmissions();
   refreshAllData();
-  // Sync latest live server reels on startup
+  // Sync latest live server treatments & reels on startup
+  fetch('backend/treatments_api.php', { cache: 'no-store' })
+    .then(r => r.ok ? r.json() : null)
+    .then(data => {
+      if (data && data.status === 'success' && Array.isArray(data.treatments)) {
+        liveTreatmentsCache = data.treatments;
+        try { saveStoredTreatments(data.treatments); } catch (e) {}
+        refreshAllData();
+      }
+    })
+    .catch(() => {});
+
   fetch('backend/reels_api.php', { cache: 'no-store' })
     .then(r => r.ok ? r.json() : null)
     .then(data => {
@@ -316,7 +363,7 @@ function switchTab(tabName) {
 /* 2. Refresh Data & Stats                                                   */
 /* -------------------------------------------------------------------------- */
 function refreshAllData() {
-  const treatments = getStoredTreatments();
+  const treatments = getAdminTreatments();
   const reels = typeof getStoredReels === 'function' ? getStoredReels() : [];
   const products = getStoredProducts();
   const reviews = getStoredReviews();
@@ -354,18 +401,38 @@ function initImageUploaders() {
   const tUploadText = document.getElementById('t-upload-preview');
 
   if (tFile) {
-    tFile.addEventListener('change', (e) => {
+    tFile.addEventListener('change', async (e) => {
       const file = e.target.files[0];
-      if (file) {
-        const reader = new FileReader();
-        reader.onload = (event) => {
-          const base64 = event.target.result;
-          tUrl.value = base64;
-          tPreview.src = base64;
-          tPreview.classList.remove('hidden');
-          if (tUploadText) tUploadText.classList.add('hidden');
-        };
-        reader.readAsDataURL(file);
+      if (!file) return;
+
+      // Instant local preview while uploading real file to server
+      const localPreviewUrl = URL.createObjectURL(file);
+      tPreview.src = localPreviewUrl;
+      tPreview.classList.remove('hidden');
+      if (tUploadText) tUploadText.classList.add('hidden');
+
+      showToast('Uploading treatment photo to server...');
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('media_type', 'treatment');
+      fd.append('admin_token', 'SapphireCMS2026!');
+
+      try {
+        const resp = await fetch('backend/upload_video.php', {
+          method: 'POST',
+          headers: { 'X-Admin-Token': 'SapphireCMS2026!' },
+          body: fd
+        });
+        const data = await resp.json().catch(() => null);
+        if (resp.ok && data && data.status === 'success' && data.url) {
+          tUrl.value = data.url;
+          tPreview.src = data.url;
+          showToast('Photo uploaded! Click Save to publish.');
+        } else {
+          showToast((data && data.message) || 'Image upload failed on server.', 'error');
+        }
+      } catch (err) {
+        showToast('Image upload network error. Please try again.', 'error');
       }
     });
   }
@@ -585,7 +652,7 @@ function closeTreatmentModalForm() {
 }
 
 function editTreatment(id) {
-  const treatments = getStoredTreatments();
+  const treatments = getAdminTreatments();
   const t = treatments.find(item => item.id === id);
   if (!t) return;
 
@@ -611,13 +678,15 @@ function editTreatment(id) {
   initLucide();
 }
 
-function deleteTreatment(id) {
+async function deleteTreatment(id) {
   if (!confirm('Are you sure you want to remove this medical treatment from the website?')) return;
 
-  let treatments = getStoredTreatments();
+  let treatments = [...getAdminTreatments()];
   treatments = treatments.filter(t => t.id !== id);
-  saveStoredTreatments(treatments);
-  showToast('Treatment deleted and removed from live website');
+  const ok = await syncTreatmentsToServer(treatments);
+  if (ok) {
+    showToast('Treatment deleted and removed from live website!');
+  }
   refreshAllData();
 }
 
@@ -880,10 +949,10 @@ function clearBookingsLog() {
 /* 8. Form Submissions                                                       */
 /* -------------------------------------------------------------------------- */
 function initFormSubmissions() {
-  // Treatment Form Submit
+  // Treatment Form Submit (Persists directly to Hostinger server JSON so live site updates everywhere!)
   const tForm = document.getElementById('treatment-crud-form');
   if (tForm) {
-    tForm.addEventListener('submit', (e) => {
+    tForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const id = document.getElementById('t-form-id').value || ('t-' + Date.now());
       const name = document.getElementById('t-form-name').value.trim();
@@ -903,7 +972,12 @@ function initFormSubmissions() {
         body: "Wellness & IV Therapy"
       };
 
+      let treatments = [...getAdminTreatments()];
+      const index = treatments.findIndex(t => t.id === id);
+      const existing = index !== -1 ? treatments[index] : {};
+
       const payload = {
+        ...existing,
         id,
         name,
         category,
@@ -914,23 +988,23 @@ function initFormSubmissions() {
         image,
         shortDesc,
         fullDesc,
-        doctor: "Dr. Indi & Aesthetic Physicians",
-        pricingEstimate: "Customized Clinical Plan"
+        doctor: existing.doctor || "Dr. Indi & Aesthetic Physicians",
+        pricingEstimate: existing.pricingEstimate || "Customized Clinical Plan"
       };
 
-      let treatments = getStoredTreatments();
-      const index = treatments.findIndex(t => t.id === id);
-      if (index !== -1) {
+      const isUpdate = (index !== -1);
+      if (isUpdate) {
         treatments[index] = payload;
-        showToast('Treatment updated successfully!');
       } else {
         treatments.unshift(payload);
-        showToast('New medical treatment published to website!');
       }
 
-      saveStoredTreatments(treatments);
-      closeTreatmentModalForm();
-      refreshAllData();
+      const ok = await syncTreatmentsToServer(treatments);
+      if (ok) {
+        showToast(isUpdate ? 'Treatment updated & published live!' : 'New medical treatment published live to website!');
+        closeTreatmentModalForm();
+        refreshAllData();
+      }
     });
   }
 
@@ -1223,7 +1297,14 @@ function deleteReel(reelId) {
 function resetAllDataToDefaults() {
   if (!confirm('Reset all treatments, reels, boutique products, reviews, and bookings to default factory data?')) return;
 
+  liveTreatmentsCache = null;
   localStorage.removeItem('sapphire_treatments_data');
+  localStorage.removeItem('sapphire_treatments_data_version');
+  fetch('backend/treatments_api.php', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Admin-Token': 'SapphireCMS2026!' },
+    body: JSON.stringify({ reset: true })
+  }).catch(() => {});
   localStorage.removeItem('sapphire_reels_data');
   localStorage.removeItem('sapphire_products_data');
   localStorage.removeItem('sapphire_reviews_data');
