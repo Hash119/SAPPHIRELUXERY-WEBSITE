@@ -300,7 +300,7 @@ if (!function_exists('ensure_payroll_tables')) {
                 'oct_calls'            => 0,
             ],
             [
-                'keywords'             => ['nisali', 'nirsali', 'nadunya'],
+                'keywords'             => ['nisal', 'nirsal', 'nishal', 'nadun'],
                 'fallback_mid'         => 11,
                 'payslip_name'         => 'Nisali Nadunya',
                 'basic_salary'         => 30000.00,
@@ -461,14 +461,30 @@ if (!function_exists('ensure_payroll_tables')) {
                 // 3. Auto-reconcile if an inactive duplicate row (e.g. old Nirsali) previously received the payroll profile
                 if ($matchedStatus === 'active' && !empty($inactiveDupIds)) {
                     foreach ($inactiveDupIds as $oldId) {
-                        $oldProf = $pdo->prepare("SELECT * FROM employee_salary_profiles WHERE employee_id = ? AND is_payroll_active = 1 LIMIT 1");
+                        $oldProf = $pdo->prepare("SELECT * FROM employee_salary_profiles WHERE employee_id = ? LIMIT 1");
                         $oldProf->execute([$oldId]);
                         $op = $oldProf->fetch();
                         if ($op) {
-                            // Copy profile onto active employee if not present yet, then deactivate duplicate's payroll link
-                            $profInsert->execute([
+                            // Upsert active employee profile and guarantee is_payroll_active = 1
+                            $upActive = $pdo->prepare("
+                                INSERT INTO employee_salary_profiles
+                                (employee_id, payslip_name, epf_no, basic_salary, traveling_allowance, attendance_allowance, other_allowance,
+                                 commission_mode, commission_rate, epf_employee_enabled, epf_employer_enabled, is_payroll_active)
+                                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+                                ON DUPLICATE KEY UPDATE
+                                 is_payroll_active = 1,
+                                 payslip_name = IF(COALESCE(payslip_name, '') = '', VALUES(payslip_name), payslip_name),
+                                 basic_salary = IF(basic_salary = 0, VALUES(basic_salary), basic_salary),
+                                 traveling_allowance = IF(basic_salary = 0, VALUES(traveling_allowance), traveling_allowance),
+                                 attendance_allowance = IF(basic_salary = 0, VALUES(attendance_allowance), attendance_allowance),
+                                 other_allowance = IF(basic_salary = 0, VALUES(other_allowance), other_allowance),
+                                 commission_mode = VALUES(commission_mode),
+                                 commission_rate = VALUES(commission_rate)
+                            ");
+                            $upActive->execute([
                                 $matchedId,
                                 $op['payslip_name'] ?: $def['payslip_name'],
+                                $op['epf_no'] ?? '',
                                 $op['basic_salary'],
                                 $op['traveling_allowance'],
                                 $op['attendance_allowance'],
@@ -478,16 +494,28 @@ if (!function_exists('ensure_payroll_tables')) {
                                 $op['epf_employee_enabled'],
                                 $op['epf_employer_enabled'],
                             ]);
-                            $pdo->prepare("UPDATE employee_salary_profiles SET is_payroll_active = 0 WHERE employee_id = ?")->execute([$oldId]);
-                            // Move any saved monthly records to the active employee ID without breaking unique key
-                            $pdo->prepare("UPDATE IGNORE payroll_records SET employee_id = ? WHERE employee_id = ?")->execute([$matchedId, $oldId]);
-                            $pdo->prepare("DELETE FROM payroll_records WHERE employee_id = ?")->execute([$oldId]);
+
+                            // Verify active employee now has an active profile BEFORE hiding the inactive duplicate
+                            $chkAct = $pdo->prepare("SELECT COUNT(*) FROM employee_salary_profiles WHERE employee_id = ? AND is_payroll_active = 1");
+                            $chkAct->execute([$matchedId]);
+                            if ((int)$chkAct->fetchColumn() > 0) {
+                                $pdo->prepare("UPDATE employee_salary_profiles SET is_payroll_active = 0 WHERE employee_id = ?")->execute([$oldId]);
+                                $pdo->prepare("UPDATE IGNORE payroll_records SET employee_id = ? WHERE employee_id = ?")->execute([$matchedId, $oldId]);
+                                $pdo->prepare("DELETE FROM payroll_records WHERE employee_id = ?")->execute([$oldId]);
+                            }
                         }
                     }
                 }
 
-                // Insert recurring profile if not exists
-                $profInsert->execute([
+                // Ensure the matched employee ALWAYS has an active payroll profile row (recovers if previously deactivated)
+                $profEnsure = $pdo->prepare("
+                    INSERT INTO employee_salary_profiles
+                    (employee_id, payslip_name, basic_salary, traveling_allowance, attendance_allowance, other_allowance,
+                     commission_mode, commission_rate, epf_employee_enabled, epf_employer_enabled, is_payroll_active)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+                    ON DUPLICATE KEY UPDATE is_payroll_active = 1
+                ");
+                $profEnsure->execute([
                     $matchedId,
                     $def['payslip_name'],
                     $def['basic_salary'],
