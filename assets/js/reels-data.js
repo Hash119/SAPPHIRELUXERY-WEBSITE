@@ -34,7 +34,7 @@ const DEFAULT_REELS_DATA = [
     category: "HYDRAFACIAL",
     tag: "MOST POPULAR",
     videoUrl: "Video/clinic-reel.mp4",
-    poster: "Photos/treatments/670314283_122212625606360851_3673288927463636939_n.jpg",
+    poster: "Photos/treatments/hydra facial delux.jpg",
     description: "Watch deep sebum and blackhead extraction followed by hyaluronic antioxidant infusion.",
     treatmentId: "hydrafacial-deluxe",
     views: "3.5K",
@@ -42,11 +42,11 @@ const DEFAULT_REELS_DATA = [
   },
   {
     id: "reel-4",
-    title: "PRP Stem Hair Density & Follicle Restoration",
+    title: "PRP & GFC Hair Density & Follicle Restoration",
     category: "HAIR RESTORATION",
-    tag: "ADVANCED PRP",
+    tag: "ADVANCED PRP & GFC",
     videoUrl: "Video/clinic-reel.mp4",
-    poster: "Photos/treatments/743186544_122221328054360851_3914819105912498017_n.jpg",
+    poster: "Photos/treatments/gfc.jpg",
     description: "Concentrated autologous growth factor micro-injections to awaken dormant hair follicles.",
     treatmentId: "prp-hair-restoration",
     views: "1.9K",
@@ -58,7 +58,7 @@ const DEFAULT_REELS_DATA = [
     category: "LASER CLINIC",
     tag: "ICE COOLING",
     videoUrl: "Video/clinic-reel.mp4",
-    poster: "Photos/treatments/689495112_122215230932360851_8836278638910805268_n.jpg",
+    poster: "Photos/treatments/laser hair.jpg",
     description: "Advanced continuous ICE contact cooling for Fitzpatrick skin types III-VI.",
     treatmentId: "triple-laser-hair-removal",
     views: "2.1K",
@@ -70,7 +70,14 @@ function getStoredReels() {
   const saved = localStorage.getItem('sapphire_reels_data');
   if (saved !== null) {
     try {
-      return JSON.parse(saved);
+      const legacyPosterMap = {
+        "Photos/treatments/670314283_122212625606360851_3673288927463636939_n.jpg": "Photos/treatments/hydra facial delux.jpg",
+        "Photos/treatments/743186544_122221328054360851_3914819105912498017_n.jpg": "Photos/treatments/gfc.jpg",
+        "Photos/treatments/689495112_122215230932360851_8836278638910805268_n.jpg": "Photos/treatments/laser hair.jpg"
+      };
+      return JSON.parse(saved).map(r => (
+        r && legacyPosterMap[r.poster] ? { ...r, poster: legacyPosterMap[r.poster] } : r
+      ));
     } catch (e) {
       console.error("Failed to parse stored reels, using defaults", e);
     }

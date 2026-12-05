@@ -13,7 +13,7 @@ const TREATMENTS_DATA = [
     duration: "45 - 60 Mins",
     downtime: "Zero Downtime",
     suitableFor: "All Skin Types & Dull Skin",
-    image: "Photos/treatments/670314283_122212625606360851_3673288927463636939_n.jpg",
+    image: "Photos/treatments/hydra facial delux.jpg",
     shortDesc: "Multi-stage patented hydradermabrasion that deeply cleanses, extracts deep-seated impurities, and saturates skin with medical-grade hyaluronic acid & peptides.",
     fullDesc: "The Medical HydraFacial at Sapphire Luxury Aesthetics is an advanced clinical facial designed for immediate, camera-ready radiance. Combining gentle vortex exfoliation, painless extraction of blackheads, and vortex-fusion of potent botanical antioxidants, this doctor-supervised treatment reveals porcelain smooth, intensely hydrated skin from session one.",
     benefits: [
@@ -58,7 +58,7 @@ const TREATMENTS_DATA = [
     duration: "40 Mins",
     downtime: "None (Immediate return to routine)",
     suitableFor: "Enlarged Pores, Oily Skin & Uneven Tone",
-    image: "Photos/treatments/765085280_122224555040360851_9211217183991600567_n.jpg",
+    image: "Photos/treatments/carbon laser.jpg",
     shortDesc: "Liquid carbon applied to the face is vaporized with a Q-switched laser beam, instantly shrinking enlarged pores, blasting oil, and polishing the epidermis.",
     fullDesc: "Beloved by celebrities prior to red-carpet appearances, the Carbon Laser Peel gently purges microscopic debris from pores while photo-thermal energy stimulates sub-dermal collagen. The result is matte, refined, baby-soft skin with an illuminated porcelain finish.",
     benefits: [
@@ -94,6 +94,28 @@ const TREATMENTS_DATA = [
     pricingEstimate: "Package options available"
   },
   {
+    id: "gfc-hair-therapy",
+    name: "Medical GFC (Growth Factor Concentrate) Hair Therapy",
+    category: "hair",
+    categoryName: "Hair Restoration",
+    tag: "Next-Gen Regrowth",
+    duration: "45 - 60 Mins",
+    downtime: "None (Back to routine immediately)",
+    suitableFor: "Severe Hair Fall, Thinning Crown, Female & Male Pattern Hair Loss",
+    image: "Photos/treatments/gfc.jpg",
+    shortDesc: "Pure, acellular Growth Factor Concentrate derived from your own platelets — delivering higher growth factor potency than standard PRP with minimal pain and zero inflammation.",
+    fullDesc: "Next-generation GFC (Growth Factor Concentrate) Hair Therapy at Sapphire Luxury Aesthetics extracts concentrated pure growth factors (PDGF, VEGF, EGF, IGF-1) from your blood using specialized medical activation tubes without RBC or WBC contamination. Combined with precision micro-infusion by Dr. Indi, it accelerates follicular regeneration, reduces hair fall rapidly, and visibly thickens hair volume.",
+    benefits: [
+      "Higher concentration of pure growth factors than traditional PRP",
+      "Virtually painless with zero post-procedure scalp inflammation",
+      "Rapidly reduces active hair fall & revitalizes thinning hairlines",
+      "100% autologous, sterile, single-use medical GFC kit protocol"
+    ],
+    recommendedSessions: "3 - 4 sessions spaced 4 weeks apart",
+    doctor: "Dr. Indi (MBBS, Clinical Aesthetics)",
+    pricingEstimate: "Package options available"
+  },
+  {
     id: "vampire-facial-prp",
     name: "Vampire Facial (PRP Skin Bio-Revitalization)",
     category: "anti-aging",
@@ -124,7 +146,7 @@ const TREATMENTS_DATA = [
     duration: "15 - 90 Mins (by area)",
     downtime: "None",
     suitableFor: "All Sri Lankan Skin Tones (Fitzpatrick Types III-VI)",
-    image: "Photos/treatments/689495112_122215230932360851_8836278638910805268_n.jpg",
+    image: "Photos/treatments/laser hair.jpg",
     shortDesc: "Advanced cooling diode & triple-wavelength technology targeting hair follicles at different depths for safe, permanent, and silky hair-free skin.",
     fullDesc: "Specially calibrated for Sri Lankan and South Asian skin tones, our gold-standard triple wavelength laser technology (755nm + 808nm + 1064nm) features continuous ICE contact cooling for virtually painless sessions. Targets fine to coarse hair on face, underarms, arms, legs, and full body safely without burns or pigmentation risk.",
     benefits: [
@@ -146,7 +168,7 @@ const TREATMENTS_DATA = [
     duration: "45 Mins",
     downtime: "Mild 1-day peeling/none",
     suitableFor: "Melasma, Sun Damage, Freckles & Dark Patches",
-    image: "Photos/treatments/723824532_122218375352360851_5535142863310888679_n.jpg",
+    image: "Photos/treatments/melesma and pigmentation.jpg",
     shortDesc: "Multi-modal depigmentation therapy utilizing clinical brightening solutions, tyrosinase inhibitors, and gentle laser toning to restore flawless skin tone.",
     fullDesc: "Melasma and stubborn pigmentation require careful medical management rather than aggressive bleaching. Dr. Indi designs bespoke depigmenting therapies that inhibit melanin overproduction, break down deep pigment deposits, and strengthen the epidermal barrier against UV flare-ups.",
     benefits: [
@@ -295,10 +317,13 @@ const CLINIC_INFO = {
   }
 };
 
+const TREATMENTS_DATA_VERSION = '20261205-photos';
+
 // Helper to get treatments from localStorage or fall back to defaults
 function getStoredTreatments() {
+  const savedVersion = localStorage.getItem('sapphire_treatments_data_version');
   const saved = localStorage.getItem('sapphire_treatments_data');
-  if (saved) {
+  if (saved && savedVersion === TREATMENTS_DATA_VERSION) {
     try {
       return JSON.parse(saved);
     } catch (e) {
@@ -310,5 +335,6 @@ function getStoredTreatments() {
 
 function saveStoredTreatments(treatments) {
   localStorage.setItem('sapphire_treatments_data', JSON.stringify(treatments));
+  localStorage.setItem('sapphire_treatments_data_version', TREATMENTS_DATA_VERSION);
 }
 
