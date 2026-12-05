@@ -1218,48 +1218,22 @@
           <div class="gold-gem"></div>
         </div>
         <p class="text-slate-600 text-sm sm:text-base font-light">
-          Drag the interactive slider to view the authentic before-and-after dermal transformations under Dr. Indi's
-          care.
+          View authentic before-and-after dermal transformations achieved under Dr. Indi's physician-led clinical protocols in Colombo 05.
         </p>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
 
-        <!-- Interactive Comparison Slider -->
+        <!-- Verified Before & After Clinical Result Card -->
         <div class="lg:col-span-7" data-aos="fade-right">
           <div
-            class="relative rounded-3xl overflow-hidden shadow-2xl border-2 border-gold-400/40 bg-slate-900 select-none"
-            id="before-after-slider">
-            <div class="comparison-image-container relative aspect-[4/3] w-full overflow-hidden">
-              <img src="Photos/treatments/check1.jpg" alt="Before clinical acne and pigmentation treatment at Sapphire Skin Clinic Colombo 05" loading="lazy" decoding="async" class="w-full h-full object-cover">
-              <div
-                class="absolute top-4 left-4 z-10 bg-black/70 text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider backdrop-blur-sm">
-                Before
-              </div>
-
-              <!-- After Image with Clip Path -->
-              <div class="comparison-image-after absolute inset-0 overflow-hidden w-full h-full"
-                style="clip-path: polygon(0 0, 50% 0, 50% 100%, 0 100%);">
-                <img src="Photos/treatments/chekc 2.jpg" alt="After 3 sessions of clinical skin revision by Dr. Indi in Colombo 05" loading="lazy" decoding="async" class="w-full h-full object-cover">
-                <div
-                  class="absolute top-4 right-4 z-10 bg-gold-600 text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider backdrop-blur-sm">
-                  After (3 Sessions)
-                </div>
-              </div>
-
-              <!-- Draggable Slider Handle -->
-              <div
-                class="comparison-slider-handle absolute top-0 bottom-0 w-1 bg-gold-400 cursor-ew-resize z-20 shadow-2xl"
-                style="left: 50%;">
-                <div
-                  class="absolute top-1/2 -translate-y-1/2 -left-4 w-9 h-9 rounded-full bg-white border-2 border-gold-500 shadow-xl flex items-center justify-center text-gold-700">
-                  <i data-lucide="move-horizontal" class="w-4 h-4"></i>
-                </div>
-              </div>
-            </div>
+            class="relative rounded-3xl overflow-hidden shadow-2xl border-2 border-gold-400/45 bg-white select-none">
+            <img src="Photos/treatments/beforeAfter.jpg"
+              alt="Cystic Acne Clearance and Post-Inflammatory Erythema Before Protocol vs After 5 Sessions at Sapphire Skin Clinic Colombo 05"
+              loading="lazy" decoding="async" class="w-full h-auto block">
           </div>
           <p class="text-center text-xs text-slate-500 mt-3 font-medium">
-            ↔ Drag or swipe the handle to view the clear skin transformation
+            Verified clinical transformation — Before Protocol vs. After 5 Sessions under Dr. Indi
           </p>
         </div>
 
@@ -1289,7 +1263,7 @@
               </div>
               <div class="p-3 rounded-xl bg-cream-100 border border-gold-400/25">
                 <span class="text-slate-500 block">Treatment Timeline</span>
-                <span class="font-bold text-slate-800">3 Sessions (6 Weeks)</span>
+                <span class="font-bold text-slate-800">5 Sessions (Clinical Protocol)</span>
               </div>
             </div>
 
@@ -2132,6 +2106,11 @@
       <video id="modal-reel-video-player" playsinline loop preload="auto" onclick="toggleModalReelPlay();" class="absolute inset-0 w-full h-full object-cover z-0 cursor-pointer bg-slate-950"></video>
       <div class="absolute inset-0 bg-gradient-to-b from-black/65 via-transparent to-black/85 pointer-events-none z-10"></div>
 
+      <!-- Buffering / Loading Spinner -->
+      <div id="modal-reel-loading" class="hidden absolute inset-0 m-auto w-14 h-14 rounded-full bg-black/65 border border-gold-400/50 z-20 flex items-center justify-center pointer-events-none">
+        <div class="w-7 h-7 rounded-full border-2 border-gold-400 border-t-transparent animate-spin"></div>
+      </div>
+
       <!-- Center Pause / Play Indicator -->
       <button type="button" id="modal-reel-pause-indicator" onclick="toggleModalReelPlay();"
         class="hidden absolute inset-0 m-auto w-16 h-16 rounded-full bg-black/65 border-2 border-gold-400 text-gold-300 z-20 flex items-center justify-center backdrop-blur-md shadow-2xl hover:scale-110 transition-transform">
@@ -2200,10 +2179,10 @@
 
   <!-- Application Scripts -->
   <script src="assets/js/treatments-data.js?v=20261205b" defer></script>
-  <script src="assets/js/reels-data.js?v=20261205b" defer></script>
+  <script src="assets/js/reels-data.js?v=20261206" defer></script>
   <script src="assets/js/products-data.js" defer></script>
   <script src="assets/js/reviews-data.js" defer></script>
-  <script src="assets/js/app.js?v=20261206" defer></script>
+  <script src="assets/js/app.js?v=20261206b" defer></script>
 </body>
 
 </html>

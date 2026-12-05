@@ -66,9 +66,12 @@ const DEFAULT_REELS_DATA = [
   }
 ];
 
+const REELS_DATA_VERSION = '20261206-reels';
+
 function getStoredReels() {
+  const savedVersion = localStorage.getItem('sapphire_reels_data_version');
   const saved = localStorage.getItem('sapphire_reels_data');
-  if (saved !== null) {
+  if (saved !== null && savedVersion === REELS_DATA_VERSION) {
     try {
       const legacyPosterMap = {
         "Photos/treatments/acne.jpg": "Photos/treatments/acne.jpg?v=20261205",
@@ -77,9 +80,17 @@ function getStoredReels() {
         "Photos/treatments/743186544_122221328054360851_3914819105912498017_n.jpg": "Photos/treatments/gfc.jpg",
         "Photos/treatments/689495112_122215230932360851_8836278638910805268_n.jpg": "Photos/treatments/laser hair.jpg"
       };
-      return JSON.parse(saved).map(r => (
-        r && legacyPosterMap[r.poster] ? { ...r, poster: legacyPosterMap[r.poster] } : r
-      ));
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed.map(r => {
+          if (!r) return r;
+          const safeUrl = (!r.videoUrl || r.videoUrl.startsWith('blob:') || r.videoUrl.startsWith('data:'))
+            ? 'Video/clinic-reel.mp4'
+            : r.videoUrl;
+          const safePoster = legacyPosterMap[r.poster] || r.poster || 'Photos/Logo.jpg';
+          return { ...r, videoUrl: safeUrl, poster: safePoster };
+        });
+      }
     } catch (e) {
       console.error("Failed to parse stored reels, using defaults", e);
     }
@@ -89,4 +100,5 @@ function getStoredReels() {
 
 function saveStoredReels(reels) {
   localStorage.setItem('sapphire_reels_data', JSON.stringify(reels));
+  localStorage.setItem('sapphire_reels_data_version', REELS_DATA_VERSION);
 }

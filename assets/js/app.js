@@ -930,7 +930,7 @@ function renderClinicReelsGrid(reels) {
           <div class="story-progress-segment"></div>
         </div>
 
-        <video id="clinic-main-video" src="${reel.videoUrl}" autoplay loop muted playsinline preload="metadata" poster="${reel.poster || 'Photos/Logo.jpg'}" class="w-full h-full object-cover"></video>
+        <video id="clinic-main-video" src="${reel.videoUrl}" autoplay loop muted playsinline preload="auto" poster="${reel.poster || 'Photos/Logo.jpg'}" class="w-full h-full object-cover"></video>
 
         <div class="story-gradient-overlay"></div>
 
@@ -996,11 +996,40 @@ function renderClinicReelsGrid(reels) {
 
   initLucide();
 
-  // Safely ensure inline preview video starts playing muted
+  // Safely ensure inline preview video starts playing muted immediately & whenever scrolled into view
   const inlineVid = document.getElementById('clinic-main-video');
   if (inlineVid) {
     inlineVid.muted = true;
-    inlineVid.play().catch(() => {});
+    inlineVid.defaultMuted = true;
+    inlineVid.setAttribute('muted', '');
+    inlineVid.setAttribute('playsinline', '');
+    const tryPlayInline = () => {
+      if (inlineVid.paused) {
+        inlineVid.play().catch(() => {});
+      }
+    };
+    inlineVid.addEventListener('canplay', tryPlayInline, { once: true });
+    inlineVid.addEventListener('error', () => {
+      if (inlineVid.src && !inlineVid.src.endsWith('Video/clinic-reel.mp4')) {
+        inlineVid.src = 'Video/clinic-reel.mp4';
+        inlineVid.load();
+      }
+    });
+    tryPlayInline();
+
+    if ('IntersectionObserver' in window) {
+      const obs = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          const modalOpen = !document.getElementById('reel-video-modal')?.classList.contains('hidden');
+          if (entry.isIntersecting && !modalOpen) {
+            inlineVid.play().catch(() => {});
+          } else if (!entry.isIntersecting && !inlineVid.paused) {
+            inlineVid.pause();
+          }
+        });
+      }, { threshold: 0.2 });
+      obs.observe(inlineVid);
+    }
   }
 }
 
@@ -1021,23 +1050,48 @@ function initClinicStories() {
     })
     .catch(() => {});
 
-  // Wire live playback progress bar & keyboard controls for the modal player once
+  // Wire live playback progress bar, loading spinner & keyboard controls for the modal player once
   const modalVid = document.getElementById('modal-reel-video-player');
   if (modalVid && !modalVid.dataset.wired) {
     modalVid.dataset.wired = '1';
-    modalVid.addEventListener('timeupdate', () => {
-      const bar = document.getElementById('modal-reel-progress-bar');
-      if (bar && modalVid.duration > 0) {
-        bar.style.width = ((modalVid.currentTime / modalVid.duration) * 100).toFixed(1) + '%';
+    const setSpinner = (show) => {
+      const sp = document.getElementById('modal-reel-loading');
+      if (sp) sp.classList.toggle('hidden', !show);
+    };
+    modalVid.addEventListener('loadstart', () => setSpinner(true));
+    modalVid.addEventListener('waiting', () => setSpinner(true));
+    modalVid.addEventListener('canplay', () => {
+      setSpinner(false);
+      const modal = document.getElementById('reel-video-modal');
+      if (modal && !modal.classList.contains('hidden') && modalVid.paused) {
+        modalVid.play().catch(() => {
+          modalVid.muted = true;
+          updateModalMuteIcon(true);
+          modalVid.play().catch(() => {});
+        });
       }
     });
-    modalVid.addEventListener('play', () => {
+    modalVid.addEventListener('playing', () => {
+      setSpinner(false);
       const pauseInd = document.getElementById('modal-reel-pause-indicator');
       if (pauseInd) pauseInd.classList.add('hidden');
     });
     modalVid.addEventListener('pause', () => {
       const pauseInd = document.getElementById('modal-reel-pause-indicator');
       if (pauseInd) pauseInd.classList.remove('hidden');
+    });
+    modalVid.addEventListener('error', () => {
+      setSpinner(false);
+      if (modalVid.src && !modalVid.src.endsWith('Video/clinic-reel.mp4')) {
+        modalVid.src = 'Video/clinic-reel.mp4';
+        modalVid.load();
+      }
+    });
+    modalVid.addEventListener('timeupdate', () => {
+      const bar = document.getElementById('modal-reel-progress-bar');
+      if (bar && modalVid.duration > 0) {
+        bar.style.width = ((modalVid.currentTime / modalVid.duration) * 100).toFixed(1) + '%';
+      }
     });
   }
 
@@ -1216,7 +1270,7 @@ function toggleVideoMute(e) {
   }
 }
 
-// Global window bindings for inline HTML onclick handlers
+// Global window bindings for inline HTML onclick handlers (safe guards prevent ReferenceError)
 window.toggleStoryVideo = toggleStoryVideo;
 window.toggleVideoMute = toggleVideoMute;
 window.openStoryReel = openStoryReel;
@@ -1226,11 +1280,11 @@ window.toggleModalReelPlay = toggleModalReelPlay;
 window.closeStoryReelModal = closeStoryReelModal;
 window.toggleModalReelMute = toggleModalReelMute;
 window.openBookingFromReel = openBookingFromReel;
-window.openBookingModal = openBookingModal;
-window.openBookingWithTreatment = openBookingWithTreatment;
-window.openTreatmentModal = openTreatmentModal;
-window.closeTreatmentModal = closeTreatmentModal;
-window.openQuizModal = openQuizModal;
-window.closeQuizModal = closeQuizModal;
+if (typeof openBookingModal === 'function') window.openBookingModal = openBookingModal;
+if (typeof openBookingWithTreatment === 'function') window.openBookingWithTreatment = openBookingWithTreatment;
+if (typeof openTreatmentModal === 'function') window.openTreatmentModal = openTreatmentModal;
+if (typeof closeTreatmentModal === 'function') window.closeTreatmentModal = closeTreatmentModal;
+if (typeof openQuizModal === 'function') window.openQuizModal = openQuizModal;
+if (typeof closeQuizModal === 'function') window.closeQuizModal = closeQuizModal;
 
 
