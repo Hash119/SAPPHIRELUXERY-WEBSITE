@@ -35,8 +35,8 @@ const TREATMENTS_DATA = [
     duration: "60 Mins",
     downtime: "1 - 2 Days Mild Redness",
     suitableFor: "Active Acne, Cystic Breakouts & Icepick/Boxcar Scars",
-    image: "Photos/treatments/acne.jpg",
-    gallery: ["Photos/treatments/acne.jpg", "Photos/treatments/acne 1.jpg"],
+    image: "Photos/treatments/acne.jpg?v=20261205",
+    gallery: ["Photos/treatments/acne.jpg?v=20261205", "Photos/treatments/acne 1.jpg"],
     shortDesc: "Comprehensive medical protocol combining customized chemical peeling, subcision, and medical microneedling to eradicate active acne and remodel depressed scars.",
     fullDesc: "Spearheaded by Dr. Indi, our clinical acne protocol goes beyond surface treatments. We address the root cause of sebaceous hyperactivity, bacterial colonization, and deep dermal inflammation. For scarring, we deploy fractional collagen induction and targeted peeling to smooth texture and even out post-inflammatory hyperpigmentation.",
     benefits: [
@@ -80,7 +80,7 @@ const TREATMENTS_DATA = [
     duration: "50 Mins",
     downtime: "Minimal (Back to work next day)",
     suitableFor: "Hair Thinning, Androgenetic Alopecia & Receding Lines",
-    image: "Photos/treatments/prp.jpg",
+    image: "Photos/treatments/prp.jpg?v=20261205",
     shortDesc: "High-concentration Platelet-Rich Plasma extracted from your own blood, infused with growth factors to awaken dormant hair follicles and thicken hair shafts.",
     fullDesc: "Our medical-grade PRP Hair Protocol isolates the most vital autologous growth factors (VEGF, PDGF, EGF) using dual-spin centrifugation. Micro-injected into thinning scalp zones, it revitalizes miniaturized follicles, promotes microvascular blood supply, and significantly increases hair density and shaft thickness.",
     benefits: [
@@ -124,7 +124,7 @@ const TREATMENTS_DATA = [
     duration: "60 Mins",
     downtime: "24 - 48 Hours Rosy Tint",
     suitableFor: "Fine Lines, Loss of Elasticity & Tired Texture",
-    image: "Photos/treatments/prp.jpg",
+    image: "Photos/treatments/prp.jpg?v=20261205",
     shortDesc: "Autologous Platelet-Rich Plasma combined with clinical microneedling to trigger intense collagen synthesis, firming slack skin and erasing fine lines.",
     fullDesc: "Known globally as the gold standard in regenerative skin medicine, the Vampire Facial harnesses your body's innate healing proteins. By introducing concentrated platelets deep into dermal layers, it boosts elastin, refines skin texture, and gives an age-defying luminescent bounce.",
     benefits: [
@@ -317,7 +317,7 @@ const CLINIC_INFO = {
   }
 };
 
-const TREATMENTS_DATA_VERSION = '20261205-photos';
+const TREATMENTS_DATA_VERSION = '20261205-photos-v2';
 
 // Helper to get treatments from localStorage or fall back to defaults
 function getStoredTreatments() {

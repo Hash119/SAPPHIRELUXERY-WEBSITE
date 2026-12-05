@@ -22,7 +22,7 @@ const DEFAULT_REELS_DATA = [
     category: "ACNE REVISION",
     tag: "DOCTOR SPECIALTY",
     videoUrl: "Video/clinic-reel.mp4",
-    poster: "Photos/treatments/acne.jpg",
+    poster: "Photos/treatments/acne.jpg?v=20261205",
     description: "Multi-layered medical chemical peel & microneedling extraction for active cystic breakouts.",
     treatmentId: "clinical-acne-scar",
     views: "1.8K",
@@ -71,6 +71,8 @@ function getStoredReels() {
   if (saved !== null) {
     try {
       const legacyPosterMap = {
+        "Photos/treatments/acne.jpg": "Photos/treatments/acne.jpg?v=20261205",
+        "Photos/treatments/prp.jpg": "Photos/treatments/prp.jpg?v=20261205",
         "Photos/treatments/670314283_122212625606360851_3673288927463636939_n.jpg": "Photos/treatments/hydra facial delux.jpg",
         "Photos/treatments/743186544_122221328054360851_3914819105912498017_n.jpg": "Photos/treatments/gfc.jpg",
         "Photos/treatments/689495112_122215230932360851_8836278638910805268_n.jpg": "Photos/treatments/laser hair.jpg"
