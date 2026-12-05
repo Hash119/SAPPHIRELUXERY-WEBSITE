@@ -65,7 +65,7 @@ if (isset($pdo)) {
                    p.epf_employee_enabled AS prof_epf_emp, p.epf_employer_enabled AS prof_epf_co
             FROM employee_salary_profiles p
             JOIN employees e ON e.id = p.employee_id
-            WHERE p.is_payroll_active = 1 AND e.status = 'active'
+            WHERE p.is_payroll_active = 1
             ORDER BY e.machine_user_id ASC
         ")->fetchAll();
     } elseif ($employeeId > 0) {
@@ -94,7 +94,11 @@ if (isset($pdo)) {
         $eid = (int)$e['id'];
         $recStmt->execute([$eid, $payYear, $payMonth]);
         $saved = $recStmt->fetch();
-        $att   = get_employee_monthly_attendance_nopay($pdo, $eid, $payYear, $payMonth);
+        $monthStart = sprintf('%04d-%02d-01', $payYear, $payMonth);
+        $monthEnd   = date('Y-m-t', strtotime($monthStart));
+        $pStart = ($saved && !empty($saved['pay_period_start'])) ? $saved['pay_period_start'] : $monthStart;
+        $pEnd   = ($saved && !empty($saved['pay_period_end']))   ? $saved['pay_period_end']   : $monthEnd;
+        $att    = get_employee_range_attendance_nopay($pdo, $eid, $pStart, $pEnd);
 
         if ($saved) {
             $calc = compute_payroll_totals($saved);
@@ -110,6 +114,10 @@ if (isset($pdo)) {
                 'status'                => $saved['status'],
                 'present_days'          => $saved['present_days'] > 0 ? (float)$saved['present_days'] : $att['present_days'],
                 'paid_leave_days'       => $saved['paid_leave_days'] > 0 ? (float)$saved['paid_leave_days'] : $att['leave_days'],
+                'pay_period_start'      => $pStart,
+                'pay_period_end'        => $pEnd,
+                'is_pro_rata'           => (int)($saved['is_pro_rata'] ?? 0),
+                'pro_rata_days'         => !empty($saved['pro_rata_days']) ? (int)$saved['pro_rata_days'] : (int)date('t', strtotime($monthStart)),
                 'calc'                  => $calc,
                 'is_preview'            => false,
             ];
@@ -447,6 +455,11 @@ $pdfFilename = $isBulkAll
                 <div class="header-right">
                     <div class="doc-label">PAY SLIP</div>
                     <div class="month-pill">For the Month of <?= htmlspecialchars($monthLabel) ?></div>
+                    <?php if (!empty($slip['is_pro_rata'])): ?>
+                        <div style="font-size:10px; color:#fde68a; font-weight:700; margin-top:4px;">
+                            Period: <?= date('d M Y', strtotime($slip['pay_period_start'])) ?> – <?= date('d M Y', strtotime($slip['pay_period_end'])) ?> (<?= (int)$slip['pro_rata_days'] ?> Days Pro-Rata)
+                        </div>
+                    <?php endif; ?>
                     <div class="slip-ref">REF: <?= htmlspecialchars($refCode) ?></div>
                 </div>
             </div>

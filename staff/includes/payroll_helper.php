@@ -73,6 +73,10 @@ if (!function_exists('ensure_payroll_tables')) {
                     `paid_leave_days` DECIMAL(5,2) NOT NULL DEFAULT 0.00,
                     `status` ENUM('Draft', 'Finalized', 'Paid') NOT NULL DEFAULT 'Draft',
                     `remarks` VARCHAR(255) NULL DEFAULT '',
+                    `pay_period_start` DATE NULL,
+                    `pay_period_end` DATE NULL,
+                    `pro_rata_days` DECIMAL(5,2) NULL DEFAULT NULL,
+                    `is_pro_rata` TINYINT(1) NOT NULL DEFAULT 0,
                     `updated_by` INT NULL,
                     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -91,6 +95,15 @@ if (!function_exists('ensure_payroll_tables')) {
             $sStmt = $pdo->prepare("INSERT IGNORE INTO settings (setting_key, setting_value, description) VALUES (?, ?, ?)");
             foreach ($defaultSettings as $ds) {
                 $sStmt->execute($ds);
+            }
+
+            // Auto-migrate pro-rata custom pay period columns for existing payroll_records tables
+            $prCols = $pdo->query("SHOW COLUMNS FROM payroll_records LIKE 'pay_period_start'")->fetchAll();
+            if (empty($prCols)) {
+                $pdo->exec("ALTER TABLE payroll_records ADD COLUMN pay_period_start DATE NULL AFTER remarks");
+                $pdo->exec("ALTER TABLE payroll_records ADD COLUMN pay_period_end DATE NULL AFTER pay_period_start");
+                $pdo->exec("ALTER TABLE payroll_records ADD COLUMN pro_rata_days DECIMAL(5,2) NULL DEFAULT NULL AFTER pay_period_end");
+                $pdo->exec("ALTER TABLE payroll_records ADD COLUMN is_pro_rata TINYINT(1) NOT NULL DEFAULT 0 AFTER pro_rata_days");
             }
         } catch (Exception $e) {
             // Silently ignore if DB not yet initialized
@@ -189,12 +202,9 @@ if (!function_exists('ensure_payroll_tables')) {
     }
 
     /**
-     * Pull attendance summary & auto-calculated No-Pay days for an employee in a given month
+     * Pull attendance summary & auto-calculated No-Pay days for an employee in a custom date range (supports resignation / partial months)
      */
-    function get_employee_monthly_attendance_nopay($pdo, $employeeId, $year, $month) {
-        $startDate = sprintf('%04d-%02d-01', $year, $month);
-        $endDate   = date('Y-m-t', strtotime($startDate));
-
+    function get_employee_range_attendance_nopay($pdo, $employeeId, $startDate, $endDate) {
         $result = [
             'present_days' => 0.0,
             'leave_days'   => 0.0,
@@ -204,7 +214,7 @@ if (!function_exists('ensure_payroll_tables')) {
             'working_days' => 0,
         ];
 
-        if (!isset($pdo) || !$employeeId) return $result;
+        if (!isset($pdo) || !$employeeId || !$startDate || !$endDate) return $result;
 
         if (function_exists('calculate_employee_timesheet')) {
             try {
@@ -222,6 +232,15 @@ if (!function_exists('ensure_payroll_tables')) {
         }
 
         return $result;
+    }
+
+    /**
+     * Pull attendance summary & auto-calculated No-Pay days for an employee in a full month
+     */
+    function get_employee_monthly_attendance_nopay($pdo, $employeeId, $year, $month) {
+        $startDate = sprintf('%04d-%02d-01', $year, $month);
+        $endDate   = date('Y-m-t', strtotime($startDate));
+        return get_employee_range_attendance_nopay($pdo, $employeeId, $startDate, $endDate);
     }
 
     /**

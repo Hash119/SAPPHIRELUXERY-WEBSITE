@@ -163,6 +163,31 @@ if (!preg_match('/^\d{4}-\d{2}$/', $monthParam)) {
 }
 [$payYear, $payMonth] = array_map('intval', explode('-', $monthParam));
 $monthLabel = date('F Y', mktime(0, 0, 0, $payMonth, 1, $payYear));
+$monthStartStr = sprintf('%04d-%02d-01', $payYear, $payMonth);
+$monthEndStr   = date('Y-m-t', strtotime($monthStartStr));
+$daysInMonth   = (int)date('t', strtotime($monthStartStr));
+
+// AJAX Endpoint: Live Attendance & No-Pay lookup for a custom date range (e.g. Resignation Pro-Rata)
+if (isset($_GET['ajax_att']) && $_GET['ajax_att'] === '1' && isset($pdo)) {
+    header('Content-Type: application/json');
+    $aEmpId = (int)($_GET['employee_id'] ?? 0);
+    $aStart = $_GET['start'] ?? $monthStartStr;
+    $aEnd   = $_GET['end'] ?? $monthEndStr;
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $aStart)) $aStart = $monthStartStr;
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $aEnd))   $aEnd   = $monthEndStr;
+    if ($aEnd < $aStart) $aEnd = $aStart;
+    $attRange = get_employee_range_attendance_nopay($pdo, $aEmpId, $aStart, $aEnd);
+    $selDays  = max(1, (int)round((strtotime($aEnd) - strtotime($aStart)) / 86400) + 1);
+    echo json_encode([
+        'ok'            => true,
+        'start'         => $aStart,
+        'end'           => $aEnd,
+        'selected_days' => $selDays,
+        'month_days'    => $daysInMonth,
+        'att'           => $attRange,
+    ]);
+    exit;
+}
 
 // Global No-Pay calculation settings
 $nopayBasis   = get_setting('payroll_nopay_basis', 'fixed_gross'); // fixed_gross | basic_only
@@ -367,7 +392,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($pdo)) {
                 $remarks     = trim($_POST['remarks'] ?? '');
                 $status      = in_array($_POST['status'] ?? 'Draft', ['Draft', 'Finalized', 'Paid']) ? $_POST['status'] : 'Draft';
 
-                $att = get_employee_monthly_attendance_nopay($pdo, $empId, $payYear, $payMonth);
+                // Custom Pay Period (supports Resignation / Mid-Month Joining Pro-Rata)
+                $pStart = trim($_POST['pay_period_start'] ?? $monthStartStr);
+                $pEnd   = trim($_POST['pay_period_end'] ?? $monthEndStr);
+                if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $pStart)) $pStart = $monthStartStr;
+                if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $pEnd))   $pEnd   = $monthEndStr;
+                if ($pEnd < $pStart) $pEnd = $pStart;
+
+                $isProRata   = ($pStart !== $monthStartStr || $pEnd !== $monthEndStr) ? 1 : 0;
+                $proRataDays = max(1, (int)round((strtotime($pEnd) - strtotime($pStart)) / 86400) + 1);
+
+                $att = get_employee_range_attendance_nopay($pdo, $empId, $pStart, $pEnd);
 
                 $basic = (float)($_POST['basic_salary'] ?? 0);
                 $trav  = (float)($_POST['traveling_allowance'] ?? 0);
@@ -411,7 +446,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($pdo)) {
                      epf_employee_enabled, epf_employee_8, salary_advance,
                      nopay_days, nopay_daily_rate, nopay_amount, total_deductions,
                      bonus, net_salary, epf_employer_enabled, epf_employer_12, etf_employer_3,
-                     present_days, paid_leave_days, status, remarks, updated_by)
+                     present_days, paid_leave_days, status, remarks,
+                     pay_period_start, pay_period_end, pro_rata_days, is_pro_rata, updated_by)
                     VALUES (?, ?, ?, ?, ?,
                      ?, ?, ?, ?,
                      ?, ?,
@@ -420,6 +456,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($pdo)) {
                      ?, ?, ?,
                      ?, ?, ?, ?,
                      ?, ?, ?, ?, ?,
+                     ?, ?, ?, ?,
                      ?, ?, ?, ?, ?)
                     ON DUPLICATE KEY UPDATE
                      payslip_name = VALUES(payslip_name),
@@ -454,6 +491,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($pdo)) {
                      paid_leave_days = VALUES(paid_leave_days),
                      status = VALUES(status),
                      remarks = VALUES(remarks),
+                     pay_period_start = VALUES(pay_period_start),
+                     pay_period_end = VALUES(pay_period_end),
+                     pro_rata_days = VALUES(pro_rata_days),
+                     is_pro_rata = VALUES(is_pro_rata),
                      updated_by = VALUES(updated_by)
                 ");
                 $upStmt->execute([
@@ -465,7 +506,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($pdo)) {
                     $calc['epf_employee_enabled'], $calc['epf_employee_8'], $calc['salary_advance'],
                     $calc['nopay_days'], $calc['nopay_daily_rate'], $calc['nopay_amount'], $calc['total_deductions'],
                     $calc['bonus'], $calc['net_salary'], $calc['epf_employer_enabled'], $calc['epf_employer_12'], $calc['etf_employer_3'],
-                    $att['present_days'], $att['leave_days'], $status, $remarks, $user['id']
+                    $att['present_days'], $att['leave_days'], $status, $remarks,
+                    $pStart, $pEnd, $proRataDays, $isProRata, $user['id']
                 ]);
 
                 // Optionally update recurring salary profile for future months
@@ -539,7 +581,8 @@ if (isset($pdo)) {
                p.is_payroll_active
         FROM employees e
         LEFT JOIN employee_salary_profiles p ON p.employee_id = e.id
-        WHERE e.machine_user_id != 999 AND e.status = 'active'
+        WHERE e.machine_user_id != 999
+          AND (e.status = 'active' OR p.is_payroll_active = 1)
         ORDER BY COALESCE(p.is_payroll_active, 0) DESC, e.machine_user_id ASC
     ")->fetchAll();
 
@@ -561,15 +604,23 @@ if (isset($pdo)) {
             if ($showScope === 'payroll') continue;
         }
 
-        // Pull live attendance & No-Pay info for selected month
-        $att = get_employee_monthly_attendance_nopay($pdo, $empId, $payYear, $payMonth);
+        // Pull live attendance & No-Pay info for selected pay period (respects custom resignation/pro-rata dates if saved)
+        $rowStart = ($saved && !empty($saved['pay_period_start'])) ? $saved['pay_period_start'] : $monthStartStr;
+        $rowEnd   = ($saved && !empty($saved['pay_period_end']))   ? $saved['pay_period_end']   : $monthEndStr;
+        $att = get_employee_range_attendance_nopay($pdo, $empId, $rowStart, $rowEnd);
 
-        $basic = $saved ? (float)$saved['basic_salary'] : (float)($e['prof_basic'] ?? 30000);
-        $trav  = $saved ? (float)$saved['traveling_allowance'] : (float)($e['prof_traveling'] ?? 0);
-        $attA  = $saved ? (float)$saved['attendance_allowance'] : (float)($e['prof_attendance'] ?? 0);
-        $othA  = $saved ? (float)$saved['other_allowance'] : (float)($e['prof_other'] ?? 0);
+        $profBasic = (float)($e['prof_basic'] ?? 30000);
+        $profTrav  = (float)($e['prof_traveling'] ?? 0);
+        $profAttA  = (float)($e['prof_attendance'] ?? 0);
+        $profOthA  = (float)($e['prof_other'] ?? 0);
+
+        $basic = $saved ? (float)$saved['basic_salary'] : $profBasic;
+        $trav  = $saved ? (float)$saved['traveling_allowance'] : $profTrav;
+        $attA  = $saved ? (float)$saved['attendance_allowance'] : $profAttA;
+        $othA  = $saved ? (float)$saved['other_allowance'] : $profOthA;
         $fixedGross = $basic + $trav + $attA + $othA;
-        $dailyRate = calculate_nopay_daily_rate($basic, $fixedGross, $nopayBasis, $nopayDivisor);
+        $profFixedGross = $profBasic + $profTrav + $profAttA + $profOthA;
+        $dailyRate = calculate_nopay_daily_rate($profBasic > 0 ? $profBasic : $basic, $profFixedGross > 0 ? $profFixedGross : $fixedGross, $nopayBasis, $nopayDivisor);
 
         $autoNpDays = (float)$att['nopay_days'];
         $autoNpAmt  = round($autoNpDays * $dailyRate, 2);
@@ -606,6 +657,7 @@ if (isset($pdo)) {
             'employee_id'        => $empId,
             'emp_no'             => $e['emp_no'],
             'machine_user_id'    => $e['machine_user_id'],
+            'emp_status'         => $e['status'],
             'payslip_name'       => $displayName,
             'calling_name'       => $e['calling_name'] ?: $e['name'],
             'designation'        => $e['designation'],
@@ -616,6 +668,16 @@ if (isset($pdo)) {
             'status'             => $saved ? $saved['status'] : 'Not Saved',
             'other_deductions_note' => $saved ? ($saved['other_deductions_note'] ?? '') : '',
             'remarks'            => $saved ? ($saved['remarks'] ?? '') : '',
+            'pay_period_start'   => $rowStart,
+            'pay_period_end'     => $rowEnd,
+            'is_pro_rata'        => $saved ? (int)($saved['is_pro_rata'] ?? 0) : 0,
+            'pro_rata_days'      => $saved && !empty($saved['pro_rata_days']) ? (float)$saved['pro_rata_days'] : $daysInMonth,
+            'base_profile'       => [
+                'basic'      => $profBasic,
+                'traveling'  => $profTrav,
+                'attendance' => $profAttA,
+                'other'      => $profOthA,
+            ],
             'calc'               => $calc,
             'live_att'           => $att,
             'live_daily_rate'    => $dailyRate,
@@ -945,7 +1007,17 @@ require_once __DIR__ . '/includes/sidebar.php';
                     ?>
                     <tr class="hover:bg-slate-800/40 transition-colors">
                         <td class="py-3.5 px-4">
-                            <div class="font-bold text-white text-sm"><?= htmlspecialchars($row['payslip_name']) ?></div>
+                            <div class="font-bold text-white text-sm flex flex-wrap items-center gap-1.5">
+                                <span><?= htmlspecialchars($row['payslip_name']) ?></span>
+                                <?php if (($row['emp_status'] ?? 'active') !== 'active'): ?>
+                                    <span class="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[9px] font-bold uppercase">Resigned / Inactive</span>
+                                <?php endif; ?>
+                                <?php if (!empty($row['is_pro_rata'])): ?>
+                                    <span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[9px] font-bold">
+                                        <?= date('d M', strtotime($row['pay_period_start'])) ?>–<?= date('d M', strtotime($row['pay_period_end'])) ?> (<?= (int)$row['pro_rata_days'] ?>d)
+                                    </span>
+                                <?php endif; ?>
+                            </div>
                             <div class="text-[11px] text-slate-400 flex flex-wrap items-center gap-1.5 mt-0.5">
                                 <span class="font-mono text-gold-400">#<?= htmlspecialchars($row['emp_no']) ?></span>
                                 <span>•</span>
@@ -1112,6 +1184,46 @@ require_once __DIR__ . '/includes/sidebar.php';
                         </div>
                     </div>
 
+                    <!-- Partial Month / Resignation Pro-Rata Date Selector -->
+                    <div class="p-4 rounded-2xl bg-sky-500/5 border border-sky-500/30 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
+                                <i class="fa-solid fa-calendar-day"></i> Pay Period Dates (Resignation / Pro-Rata)
+                            </span>
+                            <span id="lbl_period_days" class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 border border-sky-500/30 text-[10px] font-bold font-mono">
+                                <?= $daysInMonth ?> / <?= $daysInMonth ?> Days (100%)
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[10px] text-slate-400 mb-1">From Date</label>
+                                <input type="date" name="pay_period_start" id="f_period_start"
+                                       min="<?= $monthStartStr ?>" max="<?= $monthEndStr ?>" value="<?= $monthStartStr ?>"
+                                       onchange="onPeriodDatesChanged()"
+                                       class="w-full px-2.5 py-1.5 rounded-xl bg-slate-900 border border-sky-500/40 text-white font-mono text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] text-slate-400 mb-1">To Date (e.g. Last Working Day)</label>
+                                <input type="date" name="pay_period_end" id="f_period_end"
+                                       min="<?= $monthStartStr ?>" max="<?= $monthEndStr ?>" value="<?= $monthEndStr ?>"
+                                       onchange="onPeriodDatesChanged()"
+                                       class="w-full px-2.5 py-1.5 rounded-xl bg-slate-900 border border-sky-500/40 text-white font-mono text-xs">
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                            <button type="button" onclick="applyProRataSalary()"
+                                    class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-[11px] transition-all flex items-center gap-1.5">
+                                <i class="fa-solid fa-calculator"></i>
+                                <span id="btn_prorata_label">Apply Pro-Rata Salary</span>
+                            </button>
+                            <button type="button" onclick="resetFullMonthSalary()"
+                                    class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-[11px] border border-slate-700">
+                                Full Month (<?= $daysInMonth ?>d)
+                            </button>
+                            <span id="lbl_period_sync_msg" class="text-[10px] text-sky-300/90"></span>
+                        </div>
+                    </div>
+
                     <!-- Fixed Earnings -->
                     <div class="p-4 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-3">
                         <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-2">
@@ -1187,7 +1299,7 @@ require_once __DIR__ . '/includes/sidebar.php';
                         <div id="box_call_200" class="hidden space-y-2.5">
                             <div class="grid grid-cols-2 gap-3">
                                 <div>
-                                    <label class="block text-[11px] text-blue-200 mb-1 font-semibold">Completed Calls Count</label>
+                                    <label class="block text-[11px] text-blue-200 mb-1 font-semibold">Total Calls Received / Completed</label>
                                     <input type="number" step="1" min="0" name="call_count" id="f_call_count" oninput="recalcModal()" placeholder="e.g. 19"
                                            class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-blue-500/40 text-white font-mono font-bold">
                                 </div>
@@ -1196,6 +1308,13 @@ require_once __DIR__ . '/includes/sidebar.php';
                                     <input type="number" step="1" min="0" id="f_call_rate" value="200" oninput="syncCommRate(); recalcModal();"
                                            class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono">
                                 </div>
+                            </div>
+                            <!-- Quick Call Count Adder -->
+                            <div class="flex items-center gap-2">
+                                <input type="text" id="quickCallAdder" placeholder="Quick add calls: e.g. 5+4+6+4"
+                                       class="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-[11px] text-slate-200 font-mono">
+                                <button type="button" onclick="applyQuickCallSum()"
+                                        class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-[11px]">= Calls</button>
                             </div>
                             <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-blue-500/15 border border-blue-500/30">
                                 <span class="text-blue-200 font-semibold">Calculated Call Commission:</span>
@@ -1353,7 +1472,7 @@ require_once __DIR__ . '/includes/sidebar.php';
                             </div>
                             <div class="flex items-end pb-1.5">
                                 <label class="flex items-center gap-2 cursor-pointer text-[11px] text-slate-300">
-                                    <input type="checkbox" name="update_profile" value="1" checked class="w-4 h-4 rounded accent-gold-500">
+                                    <input type="checkbox" name="update_profile" id="f_update_profile" value="1" checked class="w-4 h-4 rounded accent-gold-500">
                                     <span>Save base salary for next months</span>
                                 </label>
                             </div>
@@ -1467,6 +1586,10 @@ require_once __DIR__ . '/includes/sidebar.php';
 <script>
 const NOPAY_BASIS   = <?= json_encode($nopayBasis) ?>;
 const NOPAY_DIVISOR = <?= (int)$nopayDivisor ?>;
+const MONTH_PARAM   = <?= json_encode($monthParam) ?>;
+const MONTH_START   = <?= json_encode($monthStartStr) ?>;
+const MONTH_END     = <?= json_encode($monthEndStr) ?>;
+const DAYS_IN_MONTH = <?= (int)$daysInMonth ?>;
 let currentModalRow = null;
 
 function fmtLkr(n) {
@@ -1497,6 +1620,16 @@ function openSalaryModal(row) {
     document.getElementById('f_call_count').value = Number(c.call_count || 0) > 0 ? parseInt(c.call_count, 10) : '';
     document.getElementById('f_call_rate').value = (c.commission_mode === 'call_200' && Number(c.commission_rate) > 0) ? Number(c.commission_rate) : 200;
     document.getElementById('quickTreatAdder').value = '';
+    const qCall = document.getElementById('quickCallAdder');
+    if (qCall) qCall.value = '';
+
+    // Pay Period Dates (Resignation / Pro-Rata)
+    document.getElementById('f_period_start').value = row.pay_period_start || MONTH_START;
+    document.getElementById('f_period_end').value   = row.pay_period_end || MONTH_END;
+    document.getElementById('lbl_period_sync_msg').innerText = '';
+    updatePeriodBadge();
+    const isPartial = (document.getElementById('f_period_start').value !== MONTH_START || document.getElementById('f_period_end').value !== MONTH_END);
+    document.getElementById('f_update_profile').checked = !isPartial;
 
     document.getElementById('f_add_days_cnt').value = Number(c.additional_days_count || 0);
     document.getElementById('f_add_days_amt').value = Number(c.additional_days_amount || 0).toFixed(2);
@@ -1553,6 +1686,103 @@ function applyQuickTreatmentSum() {
     if (!expr) return;
     const total = expr.split('+').reduce((acc, part) => acc + (parseFloat(part) || 0), 0);
     document.getElementById('f_treat_total').value = total.toFixed(2);
+    recalcModal();
+}
+
+function applyQuickCallSum() {
+    const expr = (document.getElementById('quickCallAdder').value || '').replace(/[^0-9+]/g, '');
+    if (!expr) return;
+    const total = expr.split('+').reduce((acc, part) => acc + (parseInt(part, 10) || 0), 0);
+    document.getElementById('f_call_count').value = total;
+    recalcModal();
+}
+
+function getSelectedPeriodDays() {
+    const s = document.getElementById('f_period_start').value || MONTH_START;
+    const e = document.getElementById('f_period_end').value || MONTH_END;
+    const d1 = new Date(s + 'T00:00:00');
+    const d2 = new Date(e + 'T00:00:00');
+    if (isNaN(d1) || isNaN(d2) || d2 < d1) return DAYS_IN_MONTH;
+    return Math.round((d2 - d1) / 86400000) + 1;
+}
+
+function updatePeriodBadge() {
+    const selDays = getSelectedPeriodDays();
+    const pct = Math.round((selDays / DAYS_IN_MONTH) * 1000) / 10;
+    document.getElementById('lbl_period_days').innerText = selDays + ' / ' + DAYS_IN_MONTH + ' Days (' + pct + '%)';
+    document.getElementById('btn_prorata_label').innerText = 'Apply Pro-Rata (' + selDays + '/' + DAYS_IN_MONTH + 'd)';
+}
+
+async function onPeriodDatesChanged() {
+    updatePeriodBadge();
+    if (!currentModalRow) return;
+    const s = document.getElementById('f_period_start').value || MONTH_START;
+    const e = document.getElementById('f_period_end').value || MONTH_END;
+    const isPartial = (s !== MONTH_START || e !== MONTH_END);
+    document.getElementById('f_update_profile').checked = !isPartial;
+
+    const msgEl = document.getElementById('lbl_period_sync_msg');
+    msgEl.innerText = 'Syncing attendance...';
+    try {
+        const resp = await fetch('payroll.php?ajax_att=1&month=' + encodeURIComponent(MONTH_PARAM) + '&employee_id=' + currentModalRow.employee_id + '&start=' + encodeURIComponent(s) + '&end=' + encodeURIComponent(e), {
+            credentials: 'same-origin'
+        });
+        const data = await resp.json();
+        if (data && data.ok && data.att) {
+            currentModalRow.live_att = data.att;
+            document.getElementById('att_present').innerText = Number(data.att.present_days || 0);
+            document.getElementById('att_leave').innerText   = Number(data.att.leave_days || 0);
+            document.getElementById('att_nopay').innerText   = Number(data.att.nopay_days || 0);
+            document.getElementById('att_late').innerText    = (parseInt(data.att.late_mins || 0, 10)) + 'm';
+            document.getElementById('lbl_auto_np_days').innerText = Number(data.att.nopay_days || 0);
+            msgEl.innerText = 'Attendance synced for ' + data.selected_days + 'd!';
+        }
+    } catch (err) {
+        msgEl.innerText = '';
+    }
+}
+
+async function applyProRataSalary() {
+    if (!currentModalRow) return;
+    await onPeriodDatesChanged();
+    const selDays = getSelectedPeriodDays();
+    const factor = selDays / DAYS_IN_MONTH;
+    const bp = currentModalRow.base_profile || {};
+    const fullBasic = Number(bp.basic || 0);
+    const fullTrav  = Number(bp.traveling || 0);
+    const fullAtt   = Number(bp.attendance || 0);
+    const fullOth   = Number(bp.other || 0);
+
+    document.getElementById('f_basic').value       = (fullBasic * factor).toFixed(2);
+    document.getElementById('f_traveling').value   = (fullTrav * factor).toFixed(2);
+    document.getElementById('f_attendance').value  = (fullAtt * factor).toFixed(2);
+    document.getElementById('f_other_allow').value = (fullOth * factor).toFixed(2);
+
+    // Keep 1-day No-Pay rate based on FULL monthly salary, and apply attendance No-Pay strictly within selected dates
+    const fullFixed = fullBasic + fullTrav + fullAtt + fullOth;
+    const baseForNp = (NOPAY_BASIS === 'basic_only') ? fullBasic : fullFixed;
+    const fullDailyRate = Math.round((baseForNp / NOPAY_DIVISOR) * 100) / 100;
+    const rangeNpDays = Number((currentModalRow.live_att && currentModalRow.live_att.nopay_days) || 0);
+    document.getElementById('f_nopay_rate').value   = fullDailyRate.toFixed(2);
+    document.getElementById('f_nopay_days').value   = rangeNpDays;
+    document.getElementById('f_nopay_amount').value = (rangeNpDays * fullDailyRate).toFixed(2);
+
+    document.getElementById('f_update_profile').checked = false;
+    document.getElementById('lbl_period_sync_msg').innerText = 'Pro-rata (' + selDays + '/' + DAYS_IN_MONTH + 'd) applied!';
+    recalcModal();
+}
+
+async function resetFullMonthSalary() {
+    if (!currentModalRow) return;
+    document.getElementById('f_period_start').value = MONTH_START;
+    document.getElementById('f_period_end').value   = MONTH_END;
+    const bp = currentModalRow.base_profile || {};
+    document.getElementById('f_basic').value       = Number(bp.basic || 0).toFixed(2);
+    document.getElementById('f_traveling').value   = Number(bp.traveling || 0).toFixed(2);
+    document.getElementById('f_attendance').value  = Number(bp.attendance || 0).toFixed(2);
+    document.getElementById('f_other_allow').value = Number(bp.other || 0).toFixed(2);
+    document.getElementById('f_update_profile').checked = true;
+    await onPeriodDatesChanged();
     recalcModal();
 }
 
