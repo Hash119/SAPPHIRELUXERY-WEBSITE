@@ -920,40 +920,43 @@ function renderClinicReelsGrid(reels) {
   reels.forEach((reel, index) => {
     const isHero = index === 0;
     const card = document.createElement('div');
-    card.className = `story-reel-card ${isHero ? 'col-span-2 sm:col-span-2 lg:col-span-2' : ''} group cursor-pointer`;
+    card.className = 'story-reel-card group cursor-pointer';
     card.onclick = () => openStoryReel(reel.id);
 
     if (isHero) {
       card.innerHTML = `
         <div class="story-progress-container">
           <div class="story-progress-segment active"></div>
-          <div class="story-progress-segment active"></div>
           <div class="story-progress-segment"></div>
         </div>
 
-        <video id="clinic-main-video" autoplay loop muted playsinline poster="${reel.poster || 'Photos/Logo.jpg'}" class="w-full h-full object-cover">
-          <source src="${reel.videoUrl}" type="video/mp4">
-        </video>
+        <video id="clinic-main-video" src="${reel.videoUrl}" autoplay loop muted playsinline preload="metadata" poster="${reel.poster || 'Photos/Logo.jpg'}" class="w-full h-full object-cover"></video>
 
         <div class="story-gradient-overlay"></div>
 
-        <div class="absolute top-8 left-4 right-4 z-20 flex justify-between items-center">
-          <div class="flex items-center gap-2 bg-slate-900/80 backdrop-blur-md px-3 py-1 rounded-full border border-gold-400/30 text-white text-[11px] font-bold">
-            <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
-            <span>${reel.tag || 'LIVE PROCEDURE REEL'}</span>
+        <div class="absolute top-7 left-3 right-3 z-20 flex justify-between items-center gap-1.5">
+          <div class="flex items-center gap-1.5 bg-slate-900/80 backdrop-blur-md px-2.5 py-1 rounded-full border border-gold-400/35 text-white text-[9px] font-bold uppercase tracking-wider">
+            <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping"></span>
+            <span>${reel.tag || 'LIVE REEL'}</span>
           </div>
-          <button id="video-mute-btn" onclick="event.stopPropagation(); toggleVideoMute();"
-            class="w-8 h-8 rounded-full bg-black/60 text-white flex items-center justify-center backdrop-blur-md border border-white/20 hover:scale-110 transition-transform">
-            <i id="video-mute-icon" data-lucide="volume-x" class="w-4 h-4"></i>
+          <button type="button" id="video-mute-btn" onclick="event.stopPropagation(); toggleVideoMute(event);" title="Mute / Unmute"
+            class="w-7 h-7 rounded-full bg-black/65 text-white flex items-center justify-center backdrop-blur-md border border-white/20 hover:scale-110 transition-transform shrink-0">
+            <i data-lucide="volume-x" class="w-3.5 h-3.5"></i>
           </button>
         </div>
 
-        <div class="absolute bottom-4 left-4 right-4 z-20 space-y-1.5">
-          <span class="text-[10px] uppercase font-bold tracking-widest text-gold-300">Dr. Indi • Clinical Protocol</span>
-          <h4 class="font-serif text-lg font-bold text-white leading-tight">
+        <div class="absolute inset-0 z-10 flex items-center justify-center pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity">
+          <div class="w-12 h-12 rounded-full bg-black/60 border border-gold-400/80 text-gold-300 flex items-center justify-center backdrop-blur-sm shadow-xl">
+            <i data-lucide="maximize-2" class="w-5 h-5"></i>
+          </div>
+        </div>
+
+        <div class="absolute bottom-3 left-3 right-3 z-20 space-y-0.5 text-white">
+          <span class="text-[9px] uppercase font-bold tracking-widest text-gold-300 block">Tap for Full HD</span>
+          <h4 class="font-serif text-sm font-bold leading-snug line-clamp-2">
             ${reel.title}
           </h4>
-          <p class="text-xs text-slate-200 line-clamp-1 font-light">
+          <p class="text-[10px] text-slate-200 line-clamp-1 font-light">
             ${reel.description}
           </p>
         </div>
@@ -970,19 +973,19 @@ function renderClinicReelsGrid(reels) {
         <div class="story-gradient-overlay"></div>
 
         <div class="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
-          <div class="w-11 h-11 rounded-full bg-black/55 border border-gold-400/60 text-gold-300 flex items-center justify-center backdrop-blur-sm group-hover:scale-110 group-hover:bg-gold-500 group-hover:text-sapphire-950 transition-all shadow-lg">
+          <div class="w-12 h-12 rounded-full bg-black/55 border border-gold-400/70 text-gold-300 flex items-center justify-center backdrop-blur-sm group-hover:scale-110 group-hover:bg-gold-500 group-hover:text-sapphire-950 transition-all shadow-lg">
             <i data-lucide="play" class="w-5 h-5 fill-current ml-0.5"></i>
           </div>
         </div>
 
-        <div class="absolute top-8 left-3 z-20">
-          <span class="text-[9px] uppercase font-bold px-2 py-0.5 rounded-full bg-black/70 text-gold-300 border border-gold-400/30 backdrop-blur-sm">
+        <div class="absolute top-7 left-3 z-20">
+          <span class="text-[9px] uppercase font-bold px-2.5 py-0.5 rounded-full bg-black/70 text-gold-300 border border-gold-400/35 backdrop-blur-sm">
             ${reel.category || 'Clinical Story'}
           </span>
         </div>
 
         <div class="absolute bottom-3 left-3 right-3 z-20 space-y-0.5 text-white">
-          <h5 class="font-serif text-sm font-bold leading-tight line-clamp-1">${reel.title}</h5>
+          <h5 class="font-serif text-sm font-bold leading-snug line-clamp-2">${reel.title}</h5>
           <p class="text-[10px] text-slate-300 line-clamp-1">${reel.description}</p>
         </div>
       `;
@@ -992,6 +995,13 @@ function renderClinicReelsGrid(reels) {
   });
 
   initLucide();
+
+  // Safely ensure inline preview video starts playing muted
+  const inlineVid = document.getElementById('clinic-main-video');
+  if (inlineVid) {
+    inlineVid.muted = true;
+    inlineVid.play().catch(() => {});
+  }
 }
 
 function initClinicStories() {
@@ -1010,12 +1020,55 @@ function initClinicStories() {
       }
     })
     .catch(() => {});
+
+  // Wire live playback progress bar & keyboard controls for the modal player once
+  const modalVid = document.getElementById('modal-reel-video-player');
+  if (modalVid && !modalVid.dataset.wired) {
+    modalVid.dataset.wired = '1';
+    modalVid.addEventListener('timeupdate', () => {
+      const bar = document.getElementById('modal-reel-progress-bar');
+      if (bar && modalVid.duration > 0) {
+        bar.style.width = ((modalVid.currentTime / modalVid.duration) * 100).toFixed(1) + '%';
+      }
+    });
+    modalVid.addEventListener('play', () => {
+      const pauseInd = document.getElementById('modal-reel-pause-indicator');
+      if (pauseInd) pauseInd.classList.add('hidden');
+    });
+    modalVid.addEventListener('pause', () => {
+      const pauseInd = document.getElementById('modal-reel-pause-indicator');
+      if (pauseInd) pauseInd.classList.remove('hidden');
+    });
+  }
+
+  if (!window._sapphireReelKeysWired) {
+    window._sapphireReelKeysWired = true;
+    document.addEventListener('keydown', (e) => {
+      const modal = document.getElementById('reel-video-modal');
+      if (!modal || modal.classList.contains('hidden')) return;
+      if (e.key === 'Escape') closeStoryReelModal();
+      else if (e.key === 'ArrowRight') nextStoryReel();
+      else if (e.key === 'ArrowLeft') prevStoryReel();
+      else if (e.key === ' ') { e.preventDefault(); toggleModalReelPlay(); }
+    });
+  }
+}
+
+function getActiveReelsList() {
+  return (Array.isArray(liveReelsCache) && liveReelsCache.length > 0)
+    ? liveReelsCache
+    : (typeof getStoredReels === 'function' ? getStoredReels() : (typeof DEFAULT_REELS_DATA !== 'undefined' ? DEFAULT_REELS_DATA : []));
+}
+
+function updateModalMuteIcon(isMuted) {
+  const btn = document.getElementById('modal-reel-mute-btn');
+  if (!btn) return;
+  btn.innerHTML = `<i data-lucide="${isMuted ? 'volume-x' : 'volume-2'}" class="w-4 h-4"></i>`;
+  initLucide();
 }
 
 function openStoryReel(reelId) {
-  const reels = (Array.isArray(liveReelsCache) && liveReelsCache.length > 0)
-    ? liveReelsCache
-    : (typeof getStoredReels === 'function' ? getStoredReels() : (typeof DEFAULT_REELS_DATA !== 'undefined' ? DEFAULT_REELS_DATA : []));
+  const reels = getActiveReelsList();
   const reel = reels.find(r => r.id === reelId) || reels[0];
   if (!reel) return;
 
@@ -1027,28 +1080,77 @@ function openStoryReel(reelId) {
   const titleEl = document.getElementById('modal-reel-title');
   const descEl = document.getElementById('modal-reel-desc');
   const waBtn = document.getElementById('modal-reel-wa-btn');
+  const progressBar = document.getElementById('modal-reel-progress-bar');
+  const pauseInd = document.getElementById('modal-reel-pause-indicator');
+
+  // Pause inline preview video so audio never doubles up
+  const inlineVid = document.getElementById('clinic-main-video');
+  if (inlineVid && !inlineVid.paused) inlineVid.pause();
 
   if (categoryEl) categoryEl.textContent = reel.category || 'Live Procedure';
   if (tagEl) tagEl.textContent = reel.tag || 'Dr. Indi • Clinical Protocol';
   if (titleEl) titleEl.textContent = reel.title;
   if (descEl) descEl.textContent = reel.description;
+  if (progressBar) progressBar.style.width = '0%';
+  if (pauseInd) pauseInd.classList.add('hidden');
 
   if (waBtn) {
     const waMsg = `Hi Sapphire Luxury Aesthetics, I watched the video reel "${reel.title}" and would like to consult Dr. Indi regarding this treatment.`;
     waBtn.href = `https://wa.me/94777143626?text=${encodeURIComponent(waMsg)}`;
   }
 
-  if (videoPlayer) {
-    videoPlayer.src = reel.videoUrl;
-    videoPlayer.muted = false;
-    videoPlayer.play().catch(() => {
-      videoPlayer.muted = true;
-      videoPlayer.play();
-    });
+  if (modal) {
+    modal.classList.remove('hidden');
+    document.body.classList.add('overflow-hidden');
   }
 
-  if (modal) modal.classList.remove('hidden');
+  if (videoPlayer) {
+    videoPlayer.pause();
+    videoPlayer.poster = reel.poster || 'Photos/Logo.jpg';
+    videoPlayer.src = reel.videoUrl;
+    videoPlayer.load();
+    videoPlayer.muted = false;
+    updateModalMuteIcon(false);
+
+    const playPromise = videoPlayer.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        videoPlayer.muted = true;
+        updateModalMuteIcon(true);
+        videoPlayer.play().catch(() => {
+          if (pauseInd) pauseInd.classList.remove('hidden');
+        });
+      });
+    }
+  }
+
   initLucide();
+}
+
+function nextStoryReel() {
+  const reels = getActiveReelsList();
+  if (!reels.length || !activeReelData) return;
+  const idx = reels.findIndex(r => r.id === activeReelData.id);
+  const next = reels[(idx + 1) % reels.length];
+  if (next) openStoryReel(next.id);
+}
+
+function prevStoryReel() {
+  const reels = getActiveReelsList();
+  if (!reels.length || !activeReelData) return;
+  const idx = reels.findIndex(r => r.id === activeReelData.id);
+  const prev = reels[(idx - 1 + reels.length) % reels.length];
+  if (prev) openStoryReel(prev.id);
+}
+
+function toggleModalReelPlay() {
+  const videoPlayer = document.getElementById('modal-reel-video-player');
+  if (!videoPlayer) return;
+  if (videoPlayer.paused) {
+    videoPlayer.play().catch(() => {});
+  } else {
+    videoPlayer.pause();
+  }
 }
 
 function closeStoryReelModal() {
@@ -1056,21 +1158,24 @@ function closeStoryReelModal() {
   const videoPlayer = document.getElementById('modal-reel-video-player');
   if (videoPlayer) {
     videoPlayer.pause();
-    videoPlayer.src = '';
+    videoPlayer.removeAttribute('src');
+    videoPlayer.load();
   }
   if (modal) modal.classList.add('hidden');
+  document.body.classList.remove('overflow-hidden');
+
+  const inlineVid = document.getElementById('clinic-main-video');
+  if (inlineVid) {
+    inlineVid.muted = true;
+    inlineVid.play().catch(() => {});
+  }
 }
 
 function toggleModalReelMute() {
   const videoPlayer = document.getElementById('modal-reel-video-player');
-  const icon = document.getElementById('modal-reel-mute-icon');
   if (!videoPlayer) return;
-
   videoPlayer.muted = !videoPlayer.muted;
-  if (icon) {
-    icon.setAttribute('data-lucide', videoPlayer.muted ? 'volume-x' : 'volume-2');
-    initLucide();
-  }
+  updateModalMuteIcon(videoPlayer.muted);
 }
 
 function openBookingFromReel() {
@@ -1098,16 +1203,15 @@ function toggleStoryVideo(e) {
 function toggleVideoMute(e) {
   if (e && e.stopPropagation) e.stopPropagation();
   const video = document.getElementById('clinic-main-video');
-  const icon = document.getElementById('video-mute-icon');
+  const btn = document.getElementById('video-mute-btn');
   if (!video) return;
 
   video.muted = !video.muted;
   if (!video.muted) {
     video.play().catch(() => {});
   }
-  
-  if (icon) {
-    icon.setAttribute('data-lucide', video.muted ? 'volume-x' : 'volume-2');
+  if (btn) {
+    btn.innerHTML = `<i data-lucide="${video.muted ? 'volume-x' : 'volume-2'}" class="w-3.5 h-3.5"></i>`;
     initLucide();
   }
 }
@@ -1116,6 +1220,9 @@ function toggleVideoMute(e) {
 window.toggleStoryVideo = toggleStoryVideo;
 window.toggleVideoMute = toggleVideoMute;
 window.openStoryReel = openStoryReel;
+window.nextStoryReel = nextStoryReel;
+window.prevStoryReel = prevStoryReel;
+window.toggleModalReelPlay = toggleModalReelPlay;
 window.closeStoryReelModal = closeStoryReelModal;
 window.toggleModalReelMute = toggleModalReelMute;
 window.openBookingFromReel = openBookingFromReel;
