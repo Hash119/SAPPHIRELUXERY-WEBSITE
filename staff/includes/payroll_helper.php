@@ -300,7 +300,8 @@ if (!function_exists('ensure_payroll_tables')) {
                 'oct_calls'            => 0,
             ],
             [
-                'keywords'             => ['nisal', 'nirsal', 'nishal', 'nadun'],
+                'match_emp_no'         => ['emp0001'],
+                'keywords'             => ['nisal', 'nirsal', 'nishal', 'nizal', 'nadun'],
                 'fallback_mid'         => 11,
                 'payslip_name'         => 'Nisali Nadunya',
                 'basic_salary'         => 30000.00,
@@ -382,9 +383,9 @@ if (!function_exists('ensure_payroll_tables')) {
         ];
 
         try {
-            // Always prefer ACTIVE employees first when matching duplicate staff records (e.g., Nisali active vs old inactive duplicate)
+            // Always prefer ACTIVE employees first when matching duplicate staff records (e.g., Nisali emp0001 active vs old inactive duplicate)
             $emps = $pdo->query("
-                SELECT id, machine_user_id, name, calling_name, status
+                SELECT id, machine_user_id, emp_no, name, calling_name, status
                 FROM employees
                 WHERE machine_user_id != 999
                 ORDER BY (status = 'active') DESC, id ASC
@@ -425,8 +426,21 @@ if (!function_exists('ensure_payroll_tables')) {
                 $matchedStatus = null;
                 $inactiveDupIds = [];
 
+                // 0. Highest Priority: Explicit Employee Code match (e.g. Nisali = emp0001)
+                if (!empty($def['match_emp_no'])) {
+                    foreach ($emps as $e) {
+                        $empCode = strtolower(trim($e['emp_no'] ?? ''));
+                        if (in_array($empCode, $def['match_emp_no'], true)) {
+                            $matchedId = (int)$e['id'];
+                            $matchedStatus = $e['status'] ?? 'active';
+                            break;
+                        }
+                    }
+                }
+
                 // 1. Match by keyword in name or calling_name (active rows come first due to ORDER BY)
                 foreach ($emps as $e) {
+                    $eid = (int)$e['id'];
                     $haystack = strtolower(($e['name'] ?? '') . ' ' . ($e['calling_name'] ?? ''));
                     $hit = false;
                     foreach ($def['keywords'] as $kw) {
@@ -437,10 +451,22 @@ if (!function_exists('ensure_payroll_tables')) {
                     }
                     if ($hit) {
                         if ($matchedId === null) {
-                            $matchedId = (int)$e['id'];
+                            $matchedId = $eid;
                             $matchedStatus = $e['status'] ?? 'active';
-                        } elseif (($e['status'] ?? '') !== 'active') {
-                            $inactiveDupIds[] = (int)$e['id'];
+                        } elseif ($eid !== $matchedId && (($e['status'] ?? '') !== 'active' || !empty($def['match_emp_no']))) {
+                            $inactiveDupIds[] = $eid;
+                        }
+                    }
+                }
+
+                // 1b. Also include inactive fallback_mid row as duplicate to clean up if explicit emp_no matched another row
+                if ($matchedId !== null && !empty($def['fallback_mid'])) {
+                    foreach ($emps as $e) {
+                        $eid = (int)$e['id'];
+                        if ($eid !== $matchedId && (int)$e['machine_user_id'] === (int)$def['fallback_mid'] && ($e['status'] ?? '') !== 'active') {
+                            if (!in_array($eid, $inactiveDupIds, true)) {
+                                $inactiveDupIds[] = $eid;
+                            }
                         }
                     }
                 }
