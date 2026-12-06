@@ -141,6 +141,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($pdo)) {
         }
 
         $phone = trim($_POST['phone'] ?? '');
+        $bankName = trim($_POST['bank_name'] ?? '');
+        $bankBranch = trim($_POST['bank_branch'] ?? '');
+        $bankAccountNo = trim($_POST['bank_account_no'] ?? '');
+        $bankName = ($bankName !== '') ? $bankName : null;
+        $bankBranch = ($bankBranch !== '') ? $bankBranch : null;
+        $bankAccountNo = ($bankAccountNo !== '') ? $bankAccountNo : null;
         $gender = $_POST['gender'] ?? 'Female';
         $department = trim($_POST['department'] ?? 'Sapphire');
         $designation = trim($_POST['designation'] ?? 'Staff');
@@ -180,11 +186,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($pdo)) {
                 try {
                     $stmt = $pdo->prepare("
                         INSERT INTO employees 
-                        (machine_user_id, emp_no, name, calling_name, email, phone, gender, department, designation, employment_type, probation_months, probation_end_date, join_date, appointment_date, custom_leave_enabled, custom_annual_quota, custom_casual_quota, custom_monthly_quota, custom_medical_quota, shift_start, shift_end, grace_period_mins, maternity_eligible, role, can_approve_leave, can_approve_manual_punch, can_access_payroll, password, plain_token, status)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        (machine_user_id, emp_no, name, calling_name, email, phone, bank_name, bank_branch, bank_account_no, gender, department, designation, employment_type, probation_months, probation_end_date, join_date, appointment_date, custom_leave_enabled, custom_annual_quota, custom_casual_quota, custom_monthly_quota, custom_medical_quota, shift_start, shift_end, grace_period_mins, maternity_eligible, role, can_approve_leave, can_approve_manual_punch, can_access_payroll, password, plain_token, status)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ");
                     $stmt->execute([
-                        $machineId, $empNo, $name, $callingName, $email, $phone, $gender, $department, $designation, $employmentType, $probationMonths, $probationEndDate, $joinDate, $appointmentDate, $customLeaveEnabled, $customAnnualQuota, $customCasualQuota, $customMonthlyQuota, $customMedicalQuota, $shiftStart, $shiftEnd, $graceMins, $maternityEligible, $role, $canApproveLeave, $canApprovePunch, $canAccessPayroll, $hash, $plainPw, $status
+                        $machineId, $empNo, $name, $callingName, $email, $phone, $bankName, $bankBranch, $bankAccountNo, $gender, $department, $designation, $employmentType, $probationMonths, $probationEndDate, $joinDate, $appointmentDate, $customLeaveEnabled, $customAnnualQuota, $customCasualQuota, $customMonthlyQuota, $customMedicalQuota, $shiftStart, $shiftEnd, $graceMins, $maternityEligible, $role, $canApproveLeave, $canApprovePunch, $canAccessPayroll, $hash, $plainPw, $status
                     ]);
                 } catch (Exception $eCol) {
                     $stmt = $pdo->prepare("
@@ -213,6 +219,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($pdo)) {
             try {
                 $sql = "UPDATE employees SET 
                         machine_user_id = ?, emp_no = ?, name = ?, calling_name = ?, email = ?, phone = ?, 
+                        bank_name = ?, bank_branch = ?, bank_account_no = ?,
                         gender = ?, department = ?, designation = ?, employment_type = ?, probation_months = ?, 
                         probation_end_date = ?, join_date = ?, appointment_date = ?,
                         custom_leave_enabled = ?, custom_annual_quota = ?, custom_casual_quota = ?, custom_monthly_quota = ?, custom_medical_quota = ?,
@@ -220,6 +227,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($pdo)) {
                         can_approve_manual_punch = ?";
                 $params = [
                     $machineId, $empNo, $name, $callingName, $email, $phone, 
+                    $bankName, $bankBranch, $bankAccountNo,
                     $gender, $department, $designation, $employmentType, $probationMonths, 
                     $probationEndDate, $joinDate, $appointmentDate,
                     $customLeaveEnabled, $customAnnualQuota, $customCasualQuota, $customMonthlyQuota, $customMedicalQuota,
@@ -390,6 +398,20 @@ require_once __DIR__ . '/includes/sidebar.php';
                                             </span>
                                         <?php endif; ?>
                                     </div>
+                                    <?php if (!empty($emp['bank_name']) || !empty($emp['bank_branch']) || !empty($emp['bank_account_no'])): ?>
+                                        <div class="text-[10px] text-emerald-300/90 font-mono mt-1 flex items-center gap-1.5 flex-wrap">
+                                            <i class="fa-solid fa-building-columns text-[9px] text-emerald-400"></i>
+                                            <?php if (!empty($emp['bank_name'])): ?>
+                                                <span><?= htmlspecialchars($emp['bank_name']) ?></span>
+                                            <?php endif; ?>
+                                            <?php if (!empty($emp['bank_branch'])): ?>
+                                                <span class="text-slate-400">(<?= htmlspecialchars($emp['bank_branch']) ?>)</span>
+                                            <?php endif; ?>
+                                            <?php if (!empty($emp['bank_account_no'])): ?>
+                                                <span class="bg-emerald-500/10 border border-emerald-500/25 px-1.5 py-0.2 rounded text-emerald-300">A/C: <?= htmlspecialchars($emp['bank_account_no']) ?></span>
+                                            <?php endif; ?>
+                                        </div>
+                                    <?php endif; ?>
                                 </td>
                                 <td class="py-3.5 px-4">
                                     <div class="text-slate-300"><?= htmlspecialchars($emp['department']) ?></div>
@@ -531,7 +553,7 @@ require_once __DIR__ . '/includes/sidebar.php';
                                             </button>
                                         </form>
                                     <?php endif; ?>
-                                    <button onclick='openEditModal(<?= json_encode($emp) ?>)' class="px-2.5 py-1 rounded-lg text-xs font-medium text-gold-400 hover:bg-gold-500/10 border border-gold-500/20 transition-colors">
+                                    <button onclick='openEditModal(<?= json_encode($emp, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?>)' class="px-2.5 py-1 rounded-lg text-xs font-medium text-gold-400 hover:bg-gold-500/10 border border-gold-500/20 transition-colors">
                                         <i class="fa-solid fa-pen-to-square"></i> Edit
                                     </button>
                                 </td>
@@ -764,6 +786,55 @@ require_once __DIR__ . '/includes/sidebar.php';
                 </div>
             </div>
 
+            <!-- BANK ACCOUNT DETAILS (FOR SALARY TRANSFER) -->
+            <div class="p-4 rounded-xl bg-emerald-950/20 border border-emerald-500/25 mt-4 space-y-3">
+                <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-300">
+                    <i class="fa-solid fa-building-columns"></i>
+                    <span>Bank Account Details (Salary Transfer)</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                            Bank Name
+                        </label>
+                        <input type="text" name="bank_name" id="f_bank_name" list="slBankList" placeholder="e.g. Commercial Bank"
+                            class="w-full px-3 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-100 focus:border-gold-500 focus:outline-none">
+                        <datalist id="slBankList">
+                            <option value="Commercial Bank">
+                            <option value="Sampath Bank">
+                            <option value="Hatton National Bank (HNB)">
+                            <option value="Bank of Ceylon (BOC)">
+                            <option value="People's Bank">
+                            <option value="Nations Trust Bank (NTB)">
+                            <option value="Seylan Bank">
+                            <option value="National Savings Bank (NSB)">
+                            <option value="DFCC Bank">
+                            <option value="NDB Bank">
+                            <option value="Pan Asia Bank">
+                            <option value="Union Bank">
+                            <option value="Cargills Bank">
+                            <option value="Amana Bank">
+                            <option value="HSBC">
+                            <option value="Standard Chartered Bank">
+                        </datalist>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                            Branch
+                        </label>
+                        <input type="text" name="bank_branch" id="f_bank_branch" placeholder="e.g. Colombo 05"
+                            class="w-full px-3 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-100 focus:border-gold-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                            Account Number
+                        </label>
+                        <input type="text" name="bank_account_no" id="f_bank_account_no" placeholder="e.g. 8001234567"
+                            class="w-full px-3 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-100 font-mono focus:border-gold-500 focus:outline-none">
+                    </div>
+                </div>
+            </div>
+
             <!-- ADMIN CUSTOM LEAVE ENTITLEMENT OVERRIDE (OPTIONAL) -->
             <?php if ($isAdmin): ?>
             <div class="p-4 rounded-xl bg-indigo-950/25 border border-indigo-500/30 mt-4 space-y-3">
@@ -980,6 +1051,9 @@ require_once __DIR__ . '/includes/sidebar.php';
         document.getElementById('f_join_date').value = todayStr;
         document.getElementById('f_appointment_date').value = addOneYear(todayStr);
         document.getElementById('f_phone').value = '';
+        document.getElementById('f_bank_name').value = '';
+        document.getElementById('f_bank_branch').value = '';
+        document.getElementById('f_bank_account_no').value = '';
         document.getElementById('f_designation').value = '';
         document.getElementById('f_gender').value = 'Female';
         document.getElementById('f_role').value = 'employee';
@@ -1048,6 +1122,9 @@ require_once __DIR__ . '/includes/sidebar.php';
         document.getElementById('f_department').value = emp.department;
         document.getElementById('f_designation').value = emp.designation || '';
         document.getElementById('f_phone').value = emp.phone || '';
+        document.getElementById('f_bank_name').value = emp.bank_name || '';
+        document.getElementById('f_bank_branch').value = emp.bank_branch || '';
+        document.getElementById('f_bank_account_no').value = emp.bank_account_no || '';
         document.getElementById('f_shift_start').value = (emp.shift_start || '09:00:00').substring(0, 5);
         document.getElementById('f_shift_end').value = (emp.shift_end || '18:00:00').substring(0, 5);
         document.getElementById('f_role').value = emp.role;

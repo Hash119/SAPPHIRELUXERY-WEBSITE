@@ -150,11 +150,52 @@ class ZkReportReader {
         $month = (int)date('m', strtotime($startDate));
         $daysInMonth = cal_days_in_month(CAL_GREGORIAN, $month, $year);
 
-        // Helper to convert Column Letters (A=1, B=2, ... Z=26, AA=27, ... AE=31) to Day Number
-        $colToDay = [];
-        for ($d = 1; $d <= 31; $d++) {
-            $colLetter = self::numberToColumnName($d);
-            $colToDay[$colLetter] = $d;
+        // Build column -> exact YYYY-MM-DD map by reading the Day Header Row (usually Row 4),
+        // supporting both full-month (1..31), partial-month (1..10 or 11..30), and cross-month exports.
+        $colToDate = [];
+        $headerDayCols = [];
+        foreach ($rowsData as $rNum => $cells) {
+            if ($rNum > 10) break;
+            $numericDays = [];
+            for ($idx = 1; $idx <= 35; $idx++) {
+                $cLet = self::numberToColumnName($idx);
+                if (isset($cells[$cLet]) && preg_match('/^\d{1,2}$/', $cells[$cLet])) {
+                    $dVal = (int)$cells[$cLet];
+                    if ($dVal >= 1 && $dVal <= 31) {
+                        $numericDays[$cLet] = $dVal;
+                    }
+                }
+            }
+            if (count($numericDays) >= 3) {
+                $headerDayCols = $numericDays;
+                break;
+            }
+        }
+
+        if (!empty($headerDayCols)) {
+            $curYear = $year;
+            $curMonth = $month;
+            $prevDay = null;
+            foreach ($headerDayCols as $cLet => $dayNum) {
+                if ($prevDay !== null && $dayNum < $prevDay) {
+                    $curMonth++;
+                    if ($curMonth > 12) {
+                        $curMonth = 1;
+                        $curYear++;
+                    }
+                }
+                $maxDaysCur = cal_days_in_month(CAL_GREGORIAN, $curMonth, $curYear);
+                if ($dayNum <= $maxDaysCur) {
+                    $colToDate[$cLet] = sprintf('%04d-%02d-%02d', $curYear, $curMonth, $dayNum);
+                }
+                $prevDay = $dayNum;
+            }
+        } else {
+            // Fallback: standard A=1, B=2, ... AE=31 within startDate's month
+            for ($d = 1; $d <= $daysInMonth; $d++) {
+                $colLetter = self::numberToColumnName($d);
+                $colToDate[$colLetter] = sprintf('%04d-%02d-%02d', $year, $month, $d);
+            }
         }
 
         // 6. Loop through rows and group into Employee Attendance Records
@@ -209,11 +250,8 @@ class ZkReportReader {
             if ($currentEmp !== null) {
                 $hasPunches = false;
                 foreach ($cells as $colLetter => $cellVal) {
-                    if (isset($colToDay[$colLetter])) {
-                        $dayNum = $colToDay[$colLetter];
-                        if ($dayNum > $daysInMonth) continue;
-
-                        $dateStr = sprintf('%04d-%02d-%02d', $year, $month, $dayNum);
+                    if (isset($colToDate[$colLetter])) {
+                        $dateStr = $colToDate[$colLetter];
                         
                         // Look for all HH:MM matches inside the cell (e.g. 09:3018:18 -> 09:30, 18:18)
                         preg_match_all('/\d{2}:\d{2}/', $cellVal, $timeMatches);

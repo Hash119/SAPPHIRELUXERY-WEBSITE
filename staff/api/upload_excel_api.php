@@ -55,23 +55,44 @@ try {
     // Pre-fetch all employee mapping (machine_user_id -> id)
     $empMap = $pdo->query("SELECT machine_user_id, id, shift_start, grace_period_mins FROM employees")->fetchAll(PDO::FETCH_UNIQUE);
 
+    // Pre-fetch existing attendance logs in this file's date span to prevent duplicates
+    $allParsedDates = [];
+    foreach ($parsed['employees'] as $empDataTmp) {
+        foreach ($empDataTmp['records'] as $dKey => $rTmp) {
+            $allParsedDates[] = $dKey;
+        }
+    }
+    $existingMap = [];
+    if (!empty($allParsedDates)) {
+        $minDate = min($allParsedDates);
+        $maxDate = max($allParsedDates);
+        $existStmt = $pdo->prepare("
+            SELECT employee_id, date, check_in, check_out, status, source, remarks
+            FROM attendance_logs
+            WHERE date BETWEEN ? AND ?
+        ");
+        $existStmt->execute([$minDate, $maxDate]);
+        foreach ($existStmt->fetchAll() as $er) {
+            $existingMap[$er['employee_id'] . '|' . $er['date']] = $er;
+        }
+    }
+
     $insertLogStmt = $pdo->prepare("
-        INSERT INTO attendance_logs 
+        INSERT IGNORE INTO attendance_logs 
         (employee_id, machine_user_id, date, check_in, check_out, work_hours, late_minutes, early_leave_minutes, overtime_minutes, status, source, raw_punches)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Machine_Excel', ?)
-        ON DUPLICATE KEY UPDATE
-        check_in = VALUES(check_in),
-        check_out = VALUES(check_out),
-        work_hours = VALUES(work_hours),
-        late_minutes = VALUES(late_minutes),
-        early_leave_minutes = VALUES(early_leave_minutes),
-        overtime_minutes = VALUES(overtime_minutes),
-        status = VALUES(status),
-        source = VALUES(source),
-        raw_punches = VALUES(raw_punches)
+    ");
+
+    $updateIncompleteStmt = $pdo->prepare("
+        UPDATE attendance_logs
+        SET check_in = ?, check_out = ?, work_hours = ?, late_minutes = ?, early_leave_minutes = ?,
+            overtime_minutes = ?, status = ?, raw_punches = ?
+        WHERE employee_id = ? AND date = ?
     ");
 
     $insertedCount = 0;
+    $skippedCount = 0;
+    $completedCount = 0;
     $totalLate = 0;
 
     foreach ($parsed['employees'] as $mId => $empData) {
@@ -88,12 +109,63 @@ try {
             $newEmpId = $pdo->lastInsertId();
             $empMap[$mId] = ['id' => $newEmpId, 'shift_start' => '09:00:00', 'grace_period_mins' => 15];
 
-            $pdo->prepare("INSERT INTO leave_balances (employee_id, year, annual_total, casual_total, monthly_quota) VALUES (?, ?, 14.0, 7.0, 4.0)")->execute([$newEmpId, $parsed['year']]);
+            $pdo->prepare("INSERT IGNORE INTO leave_balances (employee_id, year, annual_total, casual_total, monthly_quota) VALUES (?, ?, 14.0, 7.0, 4.0)")->execute([$newEmpId, $parsed['year']]);
         }
 
         $empDbId = $empMap[$mId]['id'];
 
         foreach ($empData['records'] as $dateStr => $rec) {
+            $lookupKey = $empDbId . '|' . $rec['date'];
+
+            if (isset($existingMap[$lookupKey])) {
+                $existing = $existingMap[$lookupKey];
+                $hasNoPunches = empty($existing['check_in']) && empty($existing['check_out']);
+                $isEmptyPlaceholder = $hasNoPunches && in_array($existing['status'], ['Half Day', 'Absent'], true);
+                $isIncompleteMidDayExcel = ($existing['source'] === 'Machine_Excel')
+                    && !empty($existing['check_in'])
+                    && empty($existing['check_out'])
+                    && !empty($rec['check_out']);
+
+                if ($isEmptyPlaceholder) {
+                    $finalStatus = ($existing['status'] === 'Half Day') ? 'Half Day' : $rec['status'];
+                    $updateIncompleteStmt->execute([
+                        $rec['check_in'],
+                        $rec['check_out'],
+                        $rec['work_hours'],
+                        $rec['late_minutes'],
+                        $rec['early_leave_minutes'],
+                        $rec['overtime_minutes'],
+                        $finalStatus,
+                        $rec['raw_punches'],
+                        $empDbId,
+                        $rec['date']
+                    ]);
+                    $existingMap[$lookupKey]['check_in'] = $rec['check_in'];
+                    $existingMap[$lookupKey]['check_out'] = $rec['check_out'];
+                    $existingMap[$lookupKey]['status'] = $finalStatus;
+                    $insertedCount++;
+                    if ($rec['late_minutes'] > 0) $totalLate++;
+                } elseif ($isIncompleteMidDayExcel) {
+                    $updateIncompleteStmt->execute([
+                        $rec['check_in'],
+                        $rec['check_out'],
+                        $rec['work_hours'],
+                        $rec['late_minutes'],
+                        $rec['early_leave_minutes'],
+                        $rec['overtime_minutes'],
+                        $rec['status'],
+                        $rec['raw_punches'],
+                        $empDbId,
+                        $rec['date']
+                    ]);
+                    $existingMap[$lookupKey]['check_out'] = $rec['check_out'];
+                    $completedCount++;
+                } else {
+                    $skippedCount++;
+                }
+                continue;
+            }
+
             $insertLogStmt->execute([
                 $empDbId,
                 $mId,
@@ -107,8 +179,22 @@ try {
                 $rec['status'],
                 $rec['raw_punches']
             ]);
-            $insertedCount++;
-            if ($rec['late_minutes'] > 0) $totalLate++;
+
+            if ($insertLogStmt->rowCount() > 0) {
+                $existingMap[$lookupKey] = [
+                    'employee_id' => $empDbId,
+                    'date' => $rec['date'],
+                    'check_in' => $rec['check_in'],
+                    'check_out' => $rec['check_out'],
+                    'status' => $rec['status'],
+                    'source' => 'Machine_Excel',
+                    'remarks' => null
+                ];
+                $insertedCount++;
+                if ($rec['late_minutes'] > 0) $totalLate++;
+            } else {
+                $skippedCount++;
+            }
         }
     }
 
@@ -116,10 +202,13 @@ try {
 
     echo json_encode([
         'success' => true,
-        'message' => "Successfully imported {$insertedCount} attendance records from USB Excel!",
+        'message' => "Uploaded {$insertedCount} new attendance record(s) from USB Excel (skipped {$skippedCount} existing duplicate(s)).",
         'file_name' => $file['name'],
         'total_employees' => $parsed['total_employees_found'],
         'total_records' => $insertedCount,
+        'new_records' => $insertedCount,
+        'skipped_duplicates' => $skippedCount,
+        'completed_incomplete' => $completedCount,
         'total_late' => $totalLate,
         'date_range' => ($parsed['start_date'] ?? '') . ' to ' . ($parsed['end_date'] ?? '')
     ]);

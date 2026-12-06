@@ -602,6 +602,7 @@ $unconfiguredStaff = [];
 if (isset($pdo)) {
     $allEmps = $pdo->query("
         SELECT e.id, e.machine_user_id, e.emp_no, e.name, e.calling_name, e.department, e.designation, e.status,
+               e.bank_name, e.bank_branch, e.bank_account_no,
                p.id AS profile_id, p.payslip_name AS prof_payslip_name, p.epf_no AS prof_epf_no,
                p.basic_salary AS prof_basic, p.traveling_allowance AS prof_traveling,
                p.attendance_allowance AS prof_attendance, p.other_allowance AS prof_other,
@@ -692,6 +693,9 @@ if (isset($pdo)) {
             'calling_name'       => $e['calling_name'] ?: $e['name'],
             'designation'        => $e['designation'],
             'department'         => $e['department'],
+            'bank_name'          => $e['bank_name'] ?? '',
+            'bank_branch'        => $e['bank_branch'] ?? '',
+            'bank_account_no'    => $e['bank_account_no'] ?? '',
             'epf_no'             => $saved ? ($saved['epf_no'] ?? '') : ($e['prof_epf_no'] ?? ''),
             'has_saved'          => (bool)$saved,
             'record_id'          => $saved ? (int)$saved['id'] : 0,
@@ -724,7 +728,7 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
     header('Content-Disposition: attachment; filename="Sapphire_Payroll_' . $monthParam . '.csv"');
     $out = fopen('php://output', 'w');
     fputcsv($out, [
-        'Emp No', 'Name', 'EPF No', 'Month',
+        'Emp No', 'Name', 'EPF No', 'Bank Name', 'Bank Branch', 'Account Number', 'Month',
         'Basic Salary', 'Traveling Allow', 'Attendance Allow', 'Other Allow',
         'Additional Days Amt', 'Commission Type', 'Treatment Total / Calls', 'Commission Amt',
         'Gross Salary', 'Other Deductions', 'EPF 8% (Emp)', 'Salary Advance',
@@ -738,7 +742,7 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
             ? ('LKR ' . number_format($c['treatment_sales_total'], 2))
             : ($c['commission_mode'] === 'call_200' ? ($c['call_count'] . ' calls') : '-');
         fputcsv($out, [
-            $r['emp_no'], $r['payslip_name'], $r['epf_no'], $monthLabel,
+            $r['emp_no'], $r['payslip_name'], $r['epf_no'], $r['bank_name'], $r['bank_branch'], $r['bank_account_no'], $monthLabel,
             number_format($c['basic_salary'], 2, '.', ''),
             number_format($c['traveling_allowance'], 2, '.', ''),
             number_format($c['attendance_allowance'], 2, '.', ''),

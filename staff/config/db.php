@@ -58,6 +58,18 @@ try {
             // Grant initial payroll access ONLY to the Super Admin account (#999 / 0000)
             $pdo->exec("UPDATE employees SET can_access_payroll = 1 WHERE machine_user_id = 999 OR emp_no = '0000'");
         }
+        $colsBankName = $pdo->query("SHOW COLUMNS FROM employees LIKE 'bank_name'")->fetchAll();
+        if (empty($colsBankName)) {
+            $pdo->exec("ALTER TABLE employees ADD COLUMN bank_name VARCHAR(128) NULL AFTER phone");
+        }
+        $colsBankBranch = $pdo->query("SHOW COLUMNS FROM employees LIKE 'bank_branch'")->fetchAll();
+        if (empty($colsBankBranch)) {
+            $pdo->exec("ALTER TABLE employees ADD COLUMN bank_branch VARCHAR(128) NULL AFTER bank_name");
+        }
+        $colsBankAcc = $pdo->query("SHOW COLUMNS FROM employees LIKE 'bank_account_no'")->fetchAll();
+        if (empty($colsBankAcc)) {
+            $pdo->exec("ALTER TABLE employees ADD COLUMN bank_account_no VARCHAR(64) NULL AFTER bank_branch");
+        }
     } catch (Exception $ign) {}
 
     // Auto-migrate Medical Leave default quota from 14 -> 7 days (for non-custom staff)

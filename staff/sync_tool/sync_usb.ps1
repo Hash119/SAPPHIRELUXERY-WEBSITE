@@ -1,4 +1,4 @@
-﻿# ==============================================================================
+# ==============================================================================
 # Sapphire Aesthetic & Luxury - 1-Click USB Attendance Auto-Sync Tool for Admin PC
 # Automatically detects USB Pen Drive, locates machine Excel report & uploads to cloud
 # ==============================================================================
@@ -81,10 +81,15 @@ try {
     $response = Invoke-RestMethod -Uri $CloudApiUrl -Method Post -Headers $headers -ContentType "multipart/form-data; boundary=$boundary" -Body $bodyBytes -TimeoutSec 30
     
     if ($response.success -eq $true) {
+        $skippedLine = ""
+        if ($null -ne $response.skipped_duplicates) {
+            $skippedLine = "🛡️ Already Existed (Skipped): " + $response.skipped_duplicates + "`n"
+        }
         $msg = "✅ Attendance Synced Successfully to Cloud!`n`n" +
                "📁 File: $fileName`n" +
                "👥 Total Employees: " + $response.total_employees + "`n" +
-               "📊 Total Log Records: " + $response.total_records + "`n" +
+               "📊 New Log Records Uploaded: " + $response.total_records + "`n" +
+               $skippedLine +
                "📅 Period: " + $response.date_range + "`n`n" +
                "All calculations (Late minutes, OT, In/Out) have been updated on staff.sapphireaesthetic.com."
         Write-Host "`n$msg" -ForegroundColor Green

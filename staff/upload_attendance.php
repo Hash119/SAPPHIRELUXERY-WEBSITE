@@ -31,10 +31,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['excel_file'])) {
                 // Parse Excel
                 $parsed = ZkReportReader::parse($file['tmp_name']);
                 
-                // Commit to MySQL Database
+                // Commit to MySQL Database (Incremental / Skip Existing — Zero Duplicates)
                 $insertedCount = 0;
-                $updatedCount = 0;
+                $skippedCount = 0;
+                $completedCount = 0;
                 $totalLate = 0;
+                $newMinDate = null;
+                $newMaxDate = null;
                 $importedRowsPreview = [];
 
                 if (isset($pdo)) {
@@ -43,20 +46,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['excel_file'])) {
                     // Pre-fetch all employee mapping (machine_user_id -> id)
                     $empMap = $pdo->query("SELECT machine_user_id, id, shift_start, grace_period_mins FROM employees")->fetchAll(PDO::FETCH_UNIQUE);
 
+                    // Pre-fetch all existing attendance logs in this file's date span to prevent duplicates
+                    $allParsedDates = [];
+                    foreach ($parsed['employees'] as $empDataTmp) {
+                        foreach ($empDataTmp['records'] as $dKey => $rTmp) {
+                            $allParsedDates[] = $dKey;
+                        }
+                    }
+                    $existingMap = [];
+                    if (!empty($allParsedDates)) {
+                        $minDate = min($allParsedDates);
+                        $maxDate = max($allParsedDates);
+                        $existStmt = $pdo->prepare("
+                            SELECT employee_id, date, check_in, check_out, status, source, remarks
+                            FROM attendance_logs
+                            WHERE date BETWEEN ? AND ?
+                        ");
+                        $existStmt->execute([$minDate, $maxDate]);
+                        foreach ($existStmt->fetchAll() as $er) {
+                            $existingMap[$er['employee_id'] . '|' . $er['date']] = $er;
+                        }
+                    }
+
+                    // INSERT IGNORE guarantees DB-level protection against duplicate (employee_id, date) rows
                     $insertLogStmt = $pdo->prepare("
-                        INSERT INTO attendance_logs 
+                        INSERT IGNORE INTO attendance_logs 
                         (employee_id, machine_user_id, date, check_in, check_out, work_hours, late_minutes, early_leave_minutes, overtime_minutes, status, source, raw_punches)
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Machine_Excel', ?)
-                        ON DUPLICATE KEY UPDATE
-                        check_in = VALUES(check_in),
-                        check_out = VALUES(check_out),
-                        work_hours = VALUES(work_hours),
-                        late_minutes = VALUES(late_minutes),
-                        early_leave_minutes = VALUES(early_leave_minutes),
-                        overtime_minutes = VALUES(overtime_minutes),
-                        status = VALUES(status),
-                        source = VALUES(source),
-                        raw_punches = VALUES(raw_punches)
+                    ");
+
+                    // Used only when filling punch times on an empty placeholder (Half Day / Absent with no punches)
+                    // or completing a previously mid-day uploaded Machine_Excel row that had no check_out yet
+                    $updateIncompleteStmt = $pdo->prepare("
+                        UPDATE attendance_logs
+                        SET check_in = ?, check_out = ?, work_hours = ?, late_minutes = ?, early_leave_minutes = ?,
+                            overtime_minutes = ?, status = ?, raw_punches = ?
+                        WHERE employee_id = ? AND date = ?
                     ");
 
                     foreach ($parsed['employees'] as $mId => $empData) {
@@ -74,12 +99,81 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['excel_file'])) {
                             $empMap[$mId] = ['id' => $newEmpId, 'shift_start' => '09:00:00', 'grace_period_mins' => 15];
 
                             // Leave balances
-                            $pdo->prepare("INSERT INTO leave_balances (employee_id, year) VALUES (?, ?)")->execute([$newEmpId, $parsed['year']]);
+                            $pdo->prepare("INSERT IGNORE INTO leave_balances (employee_id, year) VALUES (?, ?)")->execute([$newEmpId, $parsed['year']]);
                         }
 
                         $empDbId = $empMap[$mId]['id'];
 
                         foreach ($empData['records'] as $dateStr => $rec) {
+                            $lookupKey = $empDbId . '|' . $rec['date'];
+
+                            if (isset($existingMap[$lookupKey])) {
+                                $existing = $existingMap[$lookupKey];
+                                $hasNoPunches = empty($existing['check_in']) && empty($existing['check_out']);
+                                $isEmptyPlaceholder = $hasNoPunches && in_array($existing['status'], ['Half Day', 'Absent'], true);
+                                $isIncompleteMidDayExcel = ($existing['source'] === 'Machine_Excel')
+                                    && !empty($existing['check_in'])
+                                    && empty($existing['check_out'])
+                                    && !empty($rec['check_out']);
+
+                                if ($isEmptyPlaceholder) {
+                                    // Preserve 'Half Day' leave status & remarks; fill machine punch times
+                                    $finalStatus = ($existing['status'] === 'Half Day') ? 'Half Day' : $rec['status'];
+                                    $updateIncompleteStmt->execute([
+                                        $rec['check_in'],
+                                        $rec['check_out'],
+                                        $rec['work_hours'],
+                                        $rec['late_minutes'],
+                                        $rec['early_leave_minutes'],
+                                        $rec['overtime_minutes'],
+                                        $finalStatus,
+                                        $rec['raw_punches'],
+                                        $empDbId,
+                                        $rec['date']
+                                    ]);
+                                    $existingMap[$lookupKey]['check_in'] = $rec['check_in'];
+                                    $existingMap[$lookupKey]['check_out'] = $rec['check_out'];
+                                    $existingMap[$lookupKey]['status'] = $finalStatus;
+                                    $insertedCount++;
+                                    if ($newMinDate === null || $rec['date'] < $newMinDate) $newMinDate = $rec['date'];
+                                    if ($newMaxDate === null || $rec['date'] > $newMaxDate) $newMaxDate = $rec['date'];
+                                    if ($rec['late_minutes'] > 0) $totalLate++;
+                                    if (count($importedRowsPreview) < 30) {
+                                        $importedRowsPreview[] = [
+                                            'machine_id' => $mId,
+                                            'name' => $empData['name'],
+                                            'date' => $rec['date'],
+                                            'check_in' => $rec['check_in'],
+                                            'check_out' => $rec['check_out'],
+                                            'late_mins' => $rec['late_minutes'],
+                                            'work_hours' => $rec['work_hours'],
+                                            'status' => $finalStatus
+                                        ];
+                                    }
+                                } elseif ($isIncompleteMidDayExcel) {
+                                    // Complete missing check-out from an earlier mid-day export (without duplicating)
+                                    $updateIncompleteStmt->execute([
+                                        $rec['check_in'],
+                                        $rec['check_out'],
+                                        $rec['work_hours'],
+                                        $rec['late_minutes'],
+                                        $rec['early_leave_minutes'],
+                                        $rec['overtime_minutes'],
+                                        $rec['status'],
+                                        $rec['raw_punches'],
+                                        $empDbId,
+                                        $rec['date']
+                                    ]);
+                                    $existingMap[$lookupKey]['check_out'] = $rec['check_out'];
+                                    $completedCount++;
+                                } else {
+                                    // Already uploaded previously (e.g. Nov 1-10) -> Skip cleanly, zero duplicates!
+                                    $skippedCount++;
+                                }
+                                continue;
+                            }
+
+                            // Missing record (e.g. Nov 11-30) -> Insert cleanly
                             $insertLogStmt->execute([
                                 $empDbId,
                                 $mId,
@@ -93,21 +187,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['excel_file'])) {
                                 $rec['status'],
                                 $rec['raw_punches']
                             ]);
-                            $insertedCount++;
 
-                            if ($rec['late_minutes'] > 0) $totalLate++;
-
-                            if (count($importedRowsPreview) < 20) {
-                                $importedRowsPreview[] = [
-                                    'machine_id' => $mId,
-                                    'name' => $empData['name'],
+                            if ($insertLogStmt->rowCount() > 0) {
+                                $existingMap[$lookupKey] = [
+                                    'employee_id' => $empDbId,
                                     'date' => $rec['date'],
                                     'check_in' => $rec['check_in'],
                                     'check_out' => $rec['check_out'],
-                                    'late_mins' => $rec['late_minutes'],
-                                    'work_hours' => $rec['work_hours'],
-                                    'status' => $rec['status']
+                                    'status' => $rec['status'],
+                                    'source' => 'Machine_Excel',
+                                    'remarks' => null
                                 ];
+                                $insertedCount++;
+                                if ($newMinDate === null || $rec['date'] < $newMinDate) $newMinDate = $rec['date'];
+                                if ($newMaxDate === null || $rec['date'] > $newMaxDate) $newMaxDate = $rec['date'];
+                                if ($rec['late_minutes'] > 0) $totalLate++;
+
+                                if (count($importedRowsPreview) < 30) {
+                                    $importedRowsPreview[] = [
+                                        'machine_id' => $mId,
+                                        'name' => $empData['name'],
+                                        'date' => $rec['date'],
+                                        'check_in' => $rec['check_in'],
+                                        'check_out' => $rec['check_out'],
+                                        'late_mins' => $rec['late_minutes'],
+                                        'work_hours' => $rec['work_hours'],
+                                        'status' => $rec['status']
+                                    ];
+                                }
+                            } else {
+                                $skippedCount++;
                             }
                         }
                     }
@@ -118,8 +227,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['excel_file'])) {
                         'file_name' => $file['name'],
                         'start_date' => $parsed['start_date'],
                         'end_date' => $parsed['end_date'],
+                        'new_start_date' => $newMinDate,
+                        'new_end_date' => $newMaxDate,
                         'total_employees' => $parsed['total_employees_found'],
                         'total_records' => $insertedCount,
+                        'skipped_count' => $skippedCount,
+                        'completed_count' => $completedCount,
                         'total_late' => $totalLate,
                         'preview' => $importedRowsPreview
                     ];
@@ -163,35 +276,66 @@ require_once __DIR__ . '/includes/sidebar.php';
                 </div>
                 <div>
                     <h3 class="font-serif font-bold text-base text-white">Import Successfully Completed!</h3>
-                    <p class="text-xs text-slate-400"><?= htmlspecialchars($result['file_name']) ?> has been parsed and synced to database.</p>
+                    <p class="text-xs text-slate-400">
+                        <?= htmlspecialchars($result['file_name']) ?> &mdash;
+                        <?php if ($result['total_records'] > 0 && $result['skipped_count'] > 0): ?>
+                            Uploaded <strong class="text-emerald-300"><?= $result['total_records'] ?> new missing record(s)</strong>
+                            <?php if (!empty($result['new_start_date']) && !empty($result['new_end_date'])): ?>
+                                (<?= htmlspecialchars($result['new_start_date']) ?> ~ <?= htmlspecialchars($result['new_end_date']) ?>)
+                            <?php endif; ?>
+                            and skipped <strong class="text-sky-300"><?= $result['skipped_count'] ?> already-existing record(s)</strong> with zero duplicates.
+                        <?php elseif ($result['total_records'] === 0 && $result['skipped_count'] > 0): ?>
+                            All <strong class="text-sky-300"><?= $result['skipped_count'] ?> record(s)</strong> in this file were already uploaded previously &mdash; <strong>0 duplicates</strong> created.
+                        <?php else: ?>
+                            Uploaded <strong class="text-emerald-300"><?= $result['total_records'] ?> new attendance record(s)</strong> cleanly.
+                        <?php endif; ?>
+                        <?php if (!empty($result['completed_count'])): ?>
+                            Completed missing check-out times on <strong class="text-amber-300"><?= $result['completed_count'] ?> incomplete record(s)</strong>.
+                        <?php endif; ?>
+                    </p>
                 </div>
             </div>
 
             <!-- Stats grid -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
                 <div class="bg-slate-950 p-4 rounded-xl border border-slate-800">
-                    <span class="block text-[11px] text-slate-400 uppercase">Period</span>
+                    <span class="block text-[11px] text-slate-400 uppercase">File Period</span>
                     <span class="block text-xs font-mono font-bold text-gold-400 mt-1">
-                        <?= $result['start_date'] ?> ~ <?= $result['end_date'] ?>
+                        <?= htmlspecialchars($result['start_date']) ?> ~ <?= htmlspecialchars($result['end_date']) ?>
                     </span>
+                    <?php if (!empty($result['new_start_date']) && !empty($result['new_end_date'])): ?>
+                        <span class="block text-[10px] font-mono text-emerald-400 mt-1">
+                            New: <?= htmlspecialchars($result['new_start_date']) ?> ~ <?= htmlspecialchars($result['new_end_date']) ?>
+                        </span>
+                    <?php endif; ?>
+                </div>
+                <div class="bg-slate-950 p-4 rounded-xl border border-emerald-500/30">
+                    <span class="block text-[11px] text-slate-400 uppercase">New Uploaded</span>
+                    <span class="block text-lg font-bold text-emerald-400 mt-1"><?= $result['total_records'] ?></span>
+                </div>
+                <div class="bg-slate-950 p-4 rounded-xl border border-sky-500/30">
+                    <span class="block text-[11px] text-slate-400 uppercase">Skipped (Existing)</span>
+                    <span class="block text-lg font-bold text-sky-400 mt-1"><?= $result['skipped_count'] ?></span>
                 </div>
                 <div class="bg-slate-950 p-4 rounded-xl border border-slate-800">
                     <span class="block text-[11px] text-slate-400 uppercase">Staff Processed</span>
                     <span class="block text-lg font-bold text-white mt-1"><?= $result['total_employees'] ?></span>
                 </div>
                 <div class="bg-slate-950 p-4 rounded-xl border border-slate-800">
-                    <span class="block text-[11px] text-slate-400 uppercase">Attendance Days</span>
-                    <span class="block text-lg font-bold text-emerald-400 mt-1"><?= $result['total_records'] ?></span>
-                </div>
-                <div class="bg-slate-950 p-4 rounded-xl border border-slate-800">
-                    <span class="block text-[11px] text-slate-400 uppercase">Late Arrivals</span>
+                    <span class="block text-[11px] text-slate-400 uppercase">New Late Arrivals</span>
                     <span class="block text-lg font-bold text-amber-400 mt-1"><?= $result['total_late'] ?></span>
                 </div>
             </div>
 
             <!-- Preview table -->
             <div>
-                <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Recent Imported Records Preview</h4>
+                <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Newly Uploaded Records Preview</h4>
+                <?php if (empty($result['preview'])): ?>
+                    <div class="p-4 rounded-xl bg-slate-950/60 border border-slate-800 text-xs text-slate-400 flex items-center gap-2">
+                        <i class="fa-solid fa-shield-check text-sky-400"></i>
+                        <span>No new records to add &mdash; all dates in this file already exist in the database (zero duplicates created).</span>
+                    </div>
+                <?php else: ?>
                 <div class="overflow-x-auto rounded-xl border border-slate-800">
                     <table class="w-full text-left text-xs text-slate-300">
                         <thead class="bg-slate-950 text-slate-400 font-semibold text-[10px] uppercase">
@@ -226,6 +370,7 @@ require_once __DIR__ . '/includes/sidebar.php';
                         </tbody>
                     </table>
                 </div>
+                <?php endif; ?>
             </div>
 
             <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
@@ -276,6 +421,15 @@ require_once __DIR__ . '/includes/sidebar.php';
                     <span class="w-6 h-6 rounded-full bg-slate-800 text-gold-400 flex items-center justify-center text-[11px] font-bold shrink-0">3</span>
                     <p>System automatically extracts daily in/out stamps and calculates late/OT minutes.</p>
                 </div>
+            </div>
+
+            <!-- Smart Duplicate Protection Notice -->
+            <div class="mt-5 p-3.5 rounded-xl bg-sky-500/10 border border-sky-500/25 text-sky-300 text-xs flex items-start gap-2.5">
+                <i class="fa-solid fa-shield-halved text-sm mt-0.5 shrink-0"></i>
+                <p>
+                    <strong class="text-white">Smart Duplicate Protection Active:</strong>
+                    Already-uploaded dates (e.g. Nov 01–10) are automatically skipped when you later upload a full-month report (e.g. Nov 01–30). Only missing attendance records will be imported &mdash; existing records and manual corrections are preserved.
+                </p>
             </div>
 
             <!-- Submit Button -->
