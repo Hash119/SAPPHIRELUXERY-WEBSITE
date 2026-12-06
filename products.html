@@ -27,22 +27,63 @@
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "CollectionPage",
-    "name": "Sapphire Skincare Boutique — Medical Cosmeceuticals Colombo 05",
-    "url": "https://sapphireaesthetic.com/products.html",
-    "description": "Physician-curated medical-grade skincare products by Dr. Indi at Sapphire Luxury Aesthetics, Colombo 05, Sri Lanka.",
-    "isPartOf": {
-      "@type": "WebSite",
-      "name": "Sapphire Luxury Aesthetics",
-      "url": "https://sapphireaesthetic.com/"
-    },
-    "breadcrumb": {
-      "@type": "BreadcrumbList",
-      "itemListElement": [
-        {"@type": "ListItem", "position": 1, "name": "Sapphire Skin Clinic", "item": "https://sapphireaesthetic.com/"},
-        {"@type": "ListItem", "position": 2, "name": "Skincare Boutique", "item": "https://sapphireaesthetic.com/products.html"}
-      ]
-    }
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        "name": "Sapphire Skincare Boutique — Medical Cosmeceuticals Colombo 05",
+        "url": "https://sapphireaesthetic.com/products.html",
+        "description": "Physician-curated medical-grade skincare products by Dr. Indi at Sapphire Luxury Aesthetics, Colombo 05, Sri Lanka.",
+        "isPartOf": {
+          "@type": "WebSite",
+          "name": "Sapphire Luxury Aesthetics",
+          "url": "https://sapphireaesthetic.com/"
+        },
+        "breadcrumb": {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Sapphire Skin Clinic", "item": "https://sapphireaesthetic.com/"},
+            {"@type": "ListItem", "position": 2, "name": "Skincare Boutique", "item": "https://sapphireaesthetic.com/products.html"}
+          ]
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Are Sapphire Skincare Boutique products formulated for Sri Lankan skin?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Every cleanser, Vitamin C serum, acne formula, hair growth peptide, and SPF 50+ sunscreen in our boutique is physician-curated by Dr. Indi specifically for tropical, humid Sri Lankan skin types and South Asian melanin profiles."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do you offer islandwide skincare delivery in Sri Lanka?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. We provide courier delivery across Colombo and islandwide throughout Sri Lanka, with FREE Colombo delivery on skincare orders above LKR 20,000. You can also pick up directly at No. 05, Thimbirigasyaya Place, Colombo 05."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I choose the right serum or sunscreen for acne or pigmentation?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Message our clinical team on WhatsApp (077 714 3626) with your skin concern or book an assessment with Dr. Indi so we can recommend the exact non-comedogenic cleanser, brightening serum, and broad-spectrum SPF suited to your skin barrier."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I use Sapphire cosmeceuticals after HydraFacial, Laser, or Chemical Peels?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Our post-procedure barrier creams, soothing hyaluronic serums, and non-greasy SPF 50+ sunblocks are specifically selected to accelerate healing and protect your results after clinical facials, laser treatments, and acne peels."
+            }
+          }
+        ]
+      }
+    ]
   }
   </script>
 
@@ -374,6 +415,7 @@
         <div class="flex justify-between text-slate-600">
           <span>Delivery:</span>
           <span id="cart-delivery-fee" class="font-bold text-slate-900">LKR 650 (Free above 20k)</span>
+        </div>
         <div class="flex justify-between text-base font-serif font-bold text-slate-900 pt-1.5 border-t border-gold-400/20">
           <span>Estimated Total:</span>
           <span id="cart-total" class="gold-rich-text">LKR 0</span>
@@ -469,6 +511,32 @@
     <i data-lucide="phone-call" class="w-4 h-4"></i>
     <span>Call WhatsApp</span>
   </a>
+
+  <!-- Skincare Boutique SEO FAQ -->
+  <section class="max-w-4xl mx-auto px-4 sm:px-8 pt-16 pb-6">
+    <div class="text-center mb-8">
+      <span class="text-xs uppercase tracking-[0.22em] text-gold-700 font-bold">Doctor-Curated Cosmeceuticals</span>
+      <h2 class="font-serif text-2xl sm:text-3xl font-bold text-sapphire-900 mt-1">Skincare Boutique Sri Lanka — Frequently Asked Questions</h2>
+    </div>
+    <div class="space-y-3.5">
+      <details class="p-5 rounded-2xl bg-white border border-gold-400/30 shadow-sm" open>
+        <summary class="font-serif font-bold text-sapphire-900 cursor-pointer">Are Sapphire Skincare Boutique products formulated for Sri Lankan skin?</summary>
+        <p class="text-sm text-slate-600 mt-2 leading-relaxed">Yes. Every cleanser, Vitamin C serum, acne formula, hair growth peptide, and SPF 50+ sunscreen in our boutique is physician-curated by Dr. Indi specifically for tropical, humid Sri Lankan skin types and South Asian melanin profiles.</p>
+      </details>
+      <details class="p-5 rounded-2xl bg-white border border-gold-400/30 shadow-sm">
+        <summary class="font-serif font-bold text-sapphire-900 cursor-pointer">Do you offer islandwide skincare delivery in Sri Lanka?</summary>
+        <p class="text-sm text-slate-600 mt-2 leading-relaxed">Yes. We provide courier delivery across Colombo and islandwide throughout Sri Lanka, with FREE Colombo delivery on skincare orders above LKR 20,000. You can also pick up directly at No. 05, Thimbirigasyaya Place, Colombo 05.</p>
+      </details>
+      <details class="p-5 rounded-2xl bg-white border border-gold-400/30 shadow-sm">
+        <summary class="font-serif font-bold text-sapphire-900 cursor-pointer">How do I choose the right serum or sunscreen for acne or pigmentation?</summary>
+        <p class="text-sm text-slate-600 mt-2 leading-relaxed">Message our clinical team on WhatsApp (077 714 3626) with your skin concern or book an assessment with Dr. Indi so we can recommend the exact non-comedogenic cleanser, brightening serum, and broad-spectrum SPF suited to your skin barrier.</p>
+      </details>
+      <details class="p-5 rounded-2xl bg-white border border-gold-400/30 shadow-sm">
+        <summary class="font-serif font-bold text-sapphire-900 cursor-pointer">Can I use Sapphire cosmeceuticals after HydraFacial, Laser, or Chemical Peels?</summary>
+        <p class="text-sm text-slate-600 mt-2 leading-relaxed">Yes. Our post-procedure barrier creams, soothing hyaluronic serums, and non-greasy SPF 50+ sunblocks are specifically selected to accelerate healing and protect your results after clinical facials, laser treatments, and acne peels.</p>
+      </details>
+    </div>
+  </section>
 
   <!-- Footer -->
   <footer class="bg-sapphire-950 text-slate-400 py-12 px-4 sm:px-8 border-t border-gold-500/30 mt-20">

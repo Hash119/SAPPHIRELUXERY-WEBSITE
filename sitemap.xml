@@ -3,7 +3,7 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://sapphireaesthetic.com/</loc>
-    <lastmod>2026-12-04</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
@@ -18,7 +18,7 @@
   </url>
   <url>
     <loc>https://sapphireaesthetic.com/hydrafacial-colombo.html</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
     <image:image>
@@ -28,7 +28,7 @@
   </url>
   <url>
     <loc>https://sapphireaesthetic.com/acne-treatment-colombo.html</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
     <image:image>
@@ -38,7 +38,7 @@
   </url>
   <url>
     <loc>https://sapphireaesthetic.com/laser-hair-removal-colombo.html</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
     <image:image>
@@ -48,7 +48,7 @@
   </url>
   <url>
     <loc>https://sapphireaesthetic.com/prp-hair-treatment-colombo.html</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
     <image:image>
@@ -62,7 +62,7 @@
   </url>
   <url>
     <loc>https://sapphireaesthetic.com/melasma-pigmentation-colombo.html</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
     <image:image>
@@ -75,8 +75,42 @@
     </image:image>
   </url>
   <url>
+    <loc>https://sapphireaesthetic.com/botox-fillers-colombo.html</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://sapphireaesthetic.com/Photos/treatments/683529831_122213803238360851_45627903908010276_n.jpg</image:loc>
+      <image:title>Doctor-Administered Botox and Dermal Fillers in Colombo 05 by Dr. Indi</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://sapphireaesthetic.com/Photos/treatments/743186544_122221328054360851_3914819105912498017_n.jpg</image:loc>
+      <image:title>Profhilo Hyaluronic Skin Booster in Colombo 05 at Sapphire Skin Clinic</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://sapphireaesthetic.com/carbon-laser-peel-colombo.html</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://sapphireaesthetic.com/Photos/treatments/carbon%20laser.jpg</image:loc>
+      <image:title>Hollywood Carbon Laser Peel Open Pores Treatment in Colombo 05</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://sapphireaesthetic.com/glutathione-iv-drip-colombo.html</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://sapphireaesthetic.com/Photos/treatments/756342000_122222854274360851_2200434220206988505_n.jpg</image:loc>
+      <image:title>Sapphire Royal Glutathione and Vitamin IV Glow Drip in Colombo 05</image:title>
+    </image:image>
+  </url>
+  <url>
     <loc>https://sapphireaesthetic.com/products.html</loc>
-    <lastmod>2026-12-04</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <image:image>
