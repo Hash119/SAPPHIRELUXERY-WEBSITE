@@ -290,6 +290,28 @@ const TREATMENTS_DATA = [
     recommendedSessions: "Single pre-event session or monthly ritual",
     doctor: "Aesthetic Therapists",
     pricingEstimate: "LKR 15,000 upwards"
+  },
+  {
+    id: "skin-tag-mole-wart-removal",
+    name: "Medical Skin Tag, Mole & Wart Removal",
+    category: "skin",
+    categoryName: "Skin & Facial Aesthetics",
+    tag: "Single-Visit Precision",
+    duration: "15 - 30 Mins",
+    downtime: "5 - 7 Days Pinpoint Healing",
+    suitableFor: "Skin Tags, Benign Moles, Viral Warts & Facial DPN Bumps",
+    image: "Photos/treatments/warts.jpeg",
+    shortDesc: "Safe, virtually painless doctor-performed removal of skin tags, benign moles, warts, and facial DPN bumps in a single visit using sterile micro-cautery & laser precision.",
+    fullDesc: "Performed exclusively by Dr. Indi (MBBS) under medical-grade topical numbing, our precision micro-cautery and laser removal clears unwanted skin tags, moles, and warts cleanly at skin level without harsh acids or scarring — engineered specifically for safe healing on Sri Lankan skin tones.",
+    benefits: [
+      "Clears multiple neck, face, underarm & body skin tags in one visit",
+      "Virtually painless with clinical-strength topical numbing cream",
+      "No stitches, minimal downtime & scar-minimizing aftercare",
+      "Accurate medical evaluation by Dr. Indi prior to removal"
+    ],
+    recommendedSessions: "1 outpatient session (follow-up if needed)",
+    doctor: "Dr. Indi (MBBS, Clinical Aesthetics)",
+    pricingEstimate: "Consultation-based by count & size"
   }
 ];
 
@@ -317,7 +339,7 @@ const CLINIC_INFO = {
   }
 };
 
-const TREATMENTS_DATA_VERSION = '20261205-photos-v2';
+const TREATMENTS_DATA_VERSION = '20261208-warts-v3';
 
 // Helper to get treatments from localStorage or fall back to defaults
 function getStoredTreatments() {
