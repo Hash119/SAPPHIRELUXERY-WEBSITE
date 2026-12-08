@@ -205,7 +205,7 @@ const TREATMENTS_DATA = [
   },
   {
     id: "luxury-iv-glow-infusion",
-    name: "Sapphire Royal IV Vitamin & Glutathione Glow",
+    name: "Sapphire Royal IV Vitamin & Antioxidant Wellness",
     category: "body",
     categoryName: "Body & Luxury Wellness",
     tag: "Full-Body Vitality",
@@ -213,7 +213,7 @@ const TREATMENTS_DATA = [
     downtime: "None",
     suitableFor: "Chronic Fatigue, Dull Skin, Low Immunity & Detox",
     image: "Photos/treatments/756342000_122222854274360851_2200434220206988505_n.jpg",
-    shortDesc: "Intravenous cocktail of pure master antioxidant Glutathione, high-dose Vitamin C, B-Complex, and minerals delivered directly to your bloodstream for total luminosity.",
+    shortDesc: "Intravenous cocktail of high-dose Vitamin C, B-Complex, and essential clinical antioxidants & minerals delivered directly for cellular vitality and natural radiance.",
     fullDesc: "Relax in our private luxury lounge while our medical staff administers high-grade micronutrient infusions. Bypassing digestion ensures 100% cellular absorption, revitalizing your liver, boosting immunity, neutralizing free radical damage, and illuminating skin from head to toe.",
     benefits: [
       "Full-body skin brightening and radiant glow",
@@ -339,7 +339,7 @@ const CLINIC_INFO = {
   }
 };
 
-const TREATMENTS_DATA_VERSION = '20261208-noprice-v4';
+const TREATMENTS_DATA_VERSION = '20261208-compliance-v5';
 
 // Helper to get treatments from localStorage or fall back to defaults
 function getStoredTreatments() {
