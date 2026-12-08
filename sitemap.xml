@@ -108,4 +108,50 @@
       <image:title>Sapphire Royal Glutathione and Vitamin IV Glow Drip in Colombo 05</image:title>
     </image:image>
   </url>
+  <url>
+    <loc>https://sapphireaesthetic.com/blog/</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://sapphireaesthetic.com/blog/hydrafacial-vs-carbon-laser-peel-colombo.html</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://sapphireaesthetic.com/Photos/treatments/hydra%20facial%20delux.jpg</image:loc>
+      <image:title>HydraFacial vs Carbon Laser Peel Guide Colombo 05</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://sapphireaesthetic.com/blog/prp-vs-gfc-hair-treatment-sri-lanka.html</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://sapphireaesthetic.com/Photos/treatments/gfc.jpg</image:loc>
+      <image:title>PRP vs GFC Hair Treatment Comparison Sri Lanka</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://sapphireaesthetic.com/blog/laser-hair-removal-sri-lankan-skin-guide.html</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://sapphireaesthetic.com/Photos/treatments/laser%20hair.jpg</image:loc>
+      <image:title>Laser Hair Removal Guide for Sri Lankan Skin Colombo 05</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://sapphireaesthetic.com/blog/acne-scars-melasma-guide-colombo.html</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://sapphireaesthetic.com/Photos/treatments/melesma%20and%20pigmentation.jpg</image:loc>
+      <image:title>Acne Scars and Melasma Treatment Guide Colombo 05</image:title>
+    </image:image>
+  </url>
 </urlset>
