@@ -24,7 +24,7 @@ const TREATMENTS_DATA = [
     ],
     recommendedSessions: "1 session every 3-4 weeks",
     doctor: "Dr. Indi & Aesthetic Therapists",
-    pricingEstimate: "LKR 14,500 upwards"
+    pricingEstimate: "Customized Clinical Plan"
   },
   {
     id: "clinical-acne-scar",
@@ -69,7 +69,7 @@ const TREATMENTS_DATA = [
     ],
     recommendedSessions: "1 session every 2-4 weeks or pre-event",
     doctor: "Laser Aesthetician & Dr. Indi",
-    pricingEstimate: "LKR 12,000 upwards"
+    pricingEstimate: "Customized Clinical Plan"
   },
   {
     id: "prp-hair-restoration",
@@ -135,7 +135,7 @@ const TREATMENTS_DATA = [
     ],
     recommendedSessions: "3 sessions at 4-6 week intervals",
     doctor: "Dr. Indi",
-    pricingEstimate: "LKR 18,500 upwards"
+    pricingEstimate: "Customized Clinical Plan"
   },
   {
     id: "triple-laser-hair-removal",
@@ -223,7 +223,7 @@ const TREATMENTS_DATA = [
     ],
     recommendedSessions: "1 infusion weekly or bi-weekly",
     doctor: "Supervised by Medical Team",
-    pricingEstimate: "LKR 16,000 upwards"
+    pricingEstimate: "Customized Clinical Plan"
   },
   {
     id: "scalp-meso-detox",
@@ -245,7 +245,7 @@ const TREATMENTS_DATA = [
     ],
     recommendedSessions: "Course of 3 - 5 sessions",
     doctor: "Trichology & Aesthetic Team",
-    pricingEstimate: "LKR 11,500 upwards"
+    pricingEstimate: "Customized Clinical Plan"
   },
   {
     id: "profhilo-skin-booster",
@@ -289,7 +289,7 @@ const TREATMENTS_DATA = [
     ],
     recommendedSessions: "Single pre-event session or monthly ritual",
     doctor: "Aesthetic Therapists",
-    pricingEstimate: "LKR 15,000 upwards"
+    pricingEstimate: "Customized Clinical Plan"
   },
   {
     id: "skin-tag-mole-wart-removal",
@@ -339,7 +339,7 @@ const CLINIC_INFO = {
   }
 };
 
-const TREATMENTS_DATA_VERSION = '20261208-warts-v3';
+const TREATMENTS_DATA_VERSION = '20261208-noprice-v4';
 
 // Helper to get treatments from localStorage or fall back to defaults
 function getStoredTreatments() {
