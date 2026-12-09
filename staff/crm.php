@@ -478,7 +478,9 @@ $avgTicket = $cntPurchased > 0 ? ($totalRevenue / $cntPurchased) : 0;
 // Meta CAPI Settings values
 $metaEnabled     = get_setting('crm_meta_capi_enabled', '0') === '1';
 $metaPixelId     = get_setting('crm_meta_pixel_id', '');
-$metaTokenSet    = trim(get_setting('crm_meta_capi_token', '')) !== '';
+$metaTokenRaw    = preg_replace('/[\s"\']+/', '', trim(get_setting('crm_meta_capi_token', '')));
+$metaTokenSet    = $metaTokenRaw !== '';
+$metaTokenPreview = $metaTokenSet ? (substr($metaTokenRaw, 0, 6) . '...' . substr($metaTokenRaw, -4) . ' (' . strlen($metaTokenRaw) . ' chars)') : '';
 $metaTestCode    = get_setting('crm_meta_test_event_code', '');
 $metaVerifyToken = get_setting('crm_meta_webhook_verify_token', 'sapphire_meta_webhook_2026');
 $metaPageTokSet  = trim(get_setting('crm_meta_page_access_token', '')) !== '';
@@ -1140,7 +1142,7 @@ require_once __DIR__ . '/includes/sidebar.php';
 
                     <div>
                         <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-                            Conversions API Access Token <?= $metaTokenSet ? '<span class="text-emerald-400">(Saved — leave blank to keep existing)</span>' : '' ?>
+                            Conversions API Access Token <?= $metaTokenSet ? '<span class="text-emerald-400">(Saved: ' . htmlspecialchars($metaTokenPreview) . ' — paste new to replace)</span>' : '' ?>
                         </label>
                         <input type="password" name="crm_meta_capi_token" placeholder="<?= $metaTokenSet ? '•••••••••••••••••••••••• (Saved)' : 'Paste Meta Events Manager Access Token (EAA...)' ?>"
                                class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white font-mono focus:border-gold-500 focus:outline-none">

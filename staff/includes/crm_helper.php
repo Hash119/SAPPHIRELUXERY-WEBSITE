@@ -238,6 +238,7 @@ function crm_send_meta_capi_event($pdo, array $lead, $stage, $forceSend = false)
     $pixelId   = preg_replace('/\D+/', '', trim(get_setting('crm_meta_pixel_id', '')));
     $token     = trim(get_setting('crm_meta_capi_token', ''));
     $token     = preg_replace('/^access_token=/i', '', $token);
+    $token     = preg_replace('/[\s"\']+/', '', $token);
     $testCode  = trim(get_setting('crm_meta_test_event_code', ''));
     $enabledStagesCsv = get_setting('crm_meta_events_enabled', 'Qualified Lead,Appointment Booked,Visited Clinic,Treatment Purchased');
     $enabledStages = array_map('trim', explode(',', $enabledStagesCsv));
