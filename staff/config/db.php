@@ -58,6 +58,12 @@ try {
             // Grant initial payroll access ONLY to the Super Admin account (#999 / 0000)
             $pdo->exec("UPDATE employees SET can_access_payroll = 1 WHERE machine_user_id = 999 OR emp_no = '0000'");
         }
+        $colsCrmPerm = $pdo->query("SHOW COLUMNS FROM employees LIKE 'can_access_crm'")->fetchAll();
+        if (empty($colsCrmPerm)) {
+            $pdo->exec("ALTER TABLE employees ADD COLUMN can_access_crm TINYINT(1) NOT NULL DEFAULT 0 AFTER can_access_payroll");
+            // Grant initial CRM access to Super Admin & Admin accounts
+            $pdo->exec("UPDATE employees SET can_access_crm = 1 WHERE machine_user_id = 999 OR emp_no = '0000' OR role = 'admin'");
+        }
         $colsBankName = $pdo->query("SHOW COLUMNS FROM employees LIKE 'bank_name'")->fetchAll();
         if (empty($colsBankName)) {
             $pdo->exec("ALTER TABLE employees ADD COLUMN bank_name VARCHAR(128) NULL AFTER phone");
@@ -108,6 +114,12 @@ try {
     if (file_exists(__DIR__ . '/../includes/payroll_helper.php')) {
         require_once __DIR__ . '/../includes/payroll_helper.php';
         ensure_payroll_tables($pdo);
+    }
+
+    // Automated Lead CRM & Meta Conversions API Helper
+    if (file_exists(__DIR__ . '/../includes/crm_helper.php')) {
+        require_once __DIR__ . '/../includes/crm_helper.php';
+        ensure_crm_tables($pdo);
     }
 } catch (PDOException $e) {
     // If running in development or before configuring Hostinger credentials, show a friendly setup message

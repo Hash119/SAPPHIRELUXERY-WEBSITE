@@ -8,15 +8,22 @@ $isAdmin = $user && $user['role'] === 'admin';
 $isManager = $user && in_array($user['role'], ['admin', 'manager', 'supervisor']);
 $canApprove = can_approve_leave($user);
 $canPayroll = can_access_payroll($user);
+$canCrm = can_access_crm($user);
 $currentPage = basename($_SERVER['PHP_SELF']);
 
 // Pending counts for badges
 $pendingLeavesCount = 0;
 $pendingPunchesCount = 0;
+$newCrmLeadsCount = 0;
 if (isset($pdo) && $isManager) {
     try {
         $pendingLeavesCount = $pdo->query("SELECT COUNT(*) FROM leaves WHERE status = 'Pending'")->fetchColumn();
         $pendingPunchesCount = $pdo->query("SELECT COUNT(*) FROM manual_punches WHERE status = 'Pending'")->fetchColumn();
+    } catch (Exception $e) {}
+}
+if (isset($pdo) && $canCrm) {
+    try {
+        $newCrmLeadsCount = (int)$pdo->query("SELECT COUNT(*) FROM crm_leads WHERE stage = 'New Inquiry'")->fetchColumn();
     } catch (Exception $e) {}
 }
 ?>
@@ -144,6 +151,22 @@ if (isset($pdo) && $isManager) {
             <?php endif; ?>
 
             <div class="px-3 pt-4 pb-1 text-[11px] font-bold tracking-wider text-slate-400 uppercase">Self Service Portal</div>
+        <?php endif; ?>
+
+        <?php if ($canCrm): ?>
+        <a href="crm.php" class="group flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all <?= $currentPage === 'crm.php' ? 'active-nav bg-gold-500/15 text-gold-400 border border-gold-500/30' : 'nav-item text-slate-300 hover:bg-slate-800/60 hover:text-white' ?>">
+            <div class="flex items-center gap-3">
+                <span class="w-8 h-8 rounded-lg flex items-center justify-center bg-cyan-500/15 text-cyan-400 group-hover:bg-cyan-500 group-hover:text-slate-950 transition-all shrink-0 shadow-sm">
+                    <i class="fa-solid fa-funnel-dollar text-xs"></i>
+                </span>
+                <span class="font-medium">Lead CRM &amp; Meta</span>
+            </div>
+            <?php if ($newCrmLeadsCount > 0): ?>
+                <span class="px-2 py-0.5 text-xs font-bold bg-cyan-500 text-slate-950 rounded-full shadow-sm"><?= $newCrmLeadsCount ?></span>
+            <?php else: ?>
+                <span class="px-1.5 py-0.5 text-[10px] font-bold bg-cyan-500/15 text-cyan-300 rounded border border-cyan-500/30 font-mono">CRM</span>
+            <?php endif; ?>
+        </a>
         <?php endif; ?>
 
         <a href="employee_portal.php" class="group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all <?= $currentPage === 'employee_portal.php' ? 'active-nav bg-gold-500/15 text-gold-400 border border-gold-500/30' : 'nav-item text-slate-300 hover:bg-slate-800/60 hover:text-white' ?>">
@@ -277,6 +300,15 @@ if (isset($pdo) && $isManager) {
                         <span>Settings</span>
                     </a>
                     <?php endif; ?>
+                <?php endif; ?>
+                <?php if ($canCrm): ?>
+                <a href="crm.php" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-cyan-300 bg-cyan-500/10 hover:bg-cyan-500/20">
+                    <span class="flex items-center gap-3">
+                        <span class="w-7 h-7 rounded-lg flex items-center justify-center bg-cyan-500/20 text-cyan-400 shrink-0"><i class="fa-solid fa-funnel-dollar text-xs"></i></span>
+                        <span>Lead CRM &amp; Meta</span>
+                    </span>
+                    <?php if ($newCrmLeadsCount > 0): ?><span class="bg-cyan-500 text-slate-950 text-xs px-2 py-0.5 rounded-full font-bold"><?= $newCrmLeadsCount ?></span><?php endif; ?>
+                </a>
                 <?php endif; ?>
                 <a href="employee_portal.php" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-gold-400 bg-gold-500/10">
                     <span class="w-7 h-7 rounded-lg flex items-center justify-center bg-gold-500/20 text-gold-400 shrink-0"><i class="fa-solid fa-id-badge text-xs"></i></span>

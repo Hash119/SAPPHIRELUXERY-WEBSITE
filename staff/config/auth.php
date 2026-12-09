@@ -116,6 +116,37 @@ function require_payroll_access() {
 }
 
 /**
+ * Dedicated Lead CRM & Meta Access Permission (live-checked from DB so changes apply immediately).
+ * Only users explicitly granted `can_access_crm = 1` (or Admin) can view or manage the CRM.
+ */
+function can_access_crm($user = null) {
+    global $pdo;
+    if (!$user) $user = current_user();
+    if (!$user || empty($user['id'])) return false;
+    if (($user['role'] ?? '') === 'admin') return true;
+
+    if (isset($pdo)) {
+        try {
+            $stmt = $pdo->prepare("SELECT can_access_crm, status FROM employees WHERE id = ? LIMIT 1");
+            $stmt->execute([(int)$user['id']]);
+            $row = $stmt->fetch();
+            if ($row) {
+                return ($row['status'] === 'active' && (int)$row['can_access_crm'] === 1);
+            }
+        } catch (Exception $e) {}
+    }
+    return !empty($user['can_access_crm']) && (int)$user['can_access_crm'] === 1;
+}
+
+function require_crm_access() {
+    require_login();
+    if (!can_access_crm()) {
+        header('Location: dashboard.php?error=' . urlencode('Access Denied: Dedicated Lead CRM permission is required.'));
+        exit;
+    }
+}
+
+/**
  * Second-layer Dedicated Payroll Vault Password Lock (30-min inactivity auto-lock)
  */
 function get_payroll_vault_hash() {

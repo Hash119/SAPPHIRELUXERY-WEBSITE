@@ -83,6 +83,35 @@ $appointments[] = $bookingRecord;
 // Save back to JSON storage
 @file_put_contents($appointmentsFile, json_encode($appointments, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
 
+// Auto-sync Website Appointment straight into Sapphire Automated Lead CRM (MySQL)
+try {
+    $crmDbPath = __DIR__ . '/../staff/config/db.php';
+    $crmHelperPath = __DIR__ . '/../staff/includes/crm_helper.php';
+    if (file_exists($crmDbPath) && file_exists($crmHelperPath)) {
+        require_once $crmDbPath;
+        require_once $crmHelperPath;
+        if (isset($pdo)) {
+            $parsedTime = $time ? date('H:i:s', strtotime($time)) : null;
+            crm_upsert_external_lead($pdo, [
+                'customer_name'      => $name,
+                'phone'              => $phone,
+                'email'              => $email,
+                'lead_source'        => 'Website',
+                'campaign_name'      => trim((string)($data['utm_campaign'] ?? ($data['campaign_name'] ?? 'Website Booking'))),
+                'treatment_interest' => $treatment,
+                'stage'              => 'Appointment Booked',
+                'appointment_date'   => $date,
+                'appointment_time'   => $parsedTime,
+                'appointment_doctor' => $doctor,
+                'notes'              => "Booking Ref: {$bookingRef}" . ($notes ? " | {$notes}" : ''),
+                'meta_fbclid'        => trim((string)($data['fbclid'] ?? '')),
+                'meta_fbc'           => $_COOKIE['_fbc'] ?? '',
+                'meta_fbp'           => $_COOKIE['_fbp'] ?? '',
+            ]);
+        }
+    }
+} catch (Exception $crmIgn) {}
+
 // Construct WhatsApp Direct Confirmation URL
 $clinicWhatsApp = "94777143626";
 $waText = "*Sapphire Luxury Aesthetics Appointment Request*\n"
