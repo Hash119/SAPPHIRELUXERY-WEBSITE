@@ -173,13 +173,15 @@ function ensure_crm_tables($pdo) {
         if ((int)$chk->fetchColumn() === 0) {
             $ins = $pdo->prepare("INSERT IGNORE INTO settings (setting_key, setting_value, description) VALUES (?, ?, ?)");
             $ins->execute(['crm_meta_capi_enabled', '0', 'Enable automatic Meta Conversions API (CAPI) event syncing from CRM']);
-            $ins->execute(['crm_meta_pixel_id', '', 'Meta Pixel / Dataset ID for Conversions API']);
+            $ins->execute(['crm_meta_pixel_id', '605421619245953', 'Meta Pixel / Dataset ID for Conversions API']);
             $ins->execute(['crm_meta_capi_token', '', 'Meta Conversions API Access Token']);
             $ins->execute(['crm_meta_test_event_code', '', 'Optional Meta Events Manager Test Event Code (e.g. TEST12345)']);
             $ins->execute(['crm_meta_webhook_verify_token', 'sapphire_meta_webhook_2026', 'Verify token for Facebook Lead Ads & WhatsApp Cloud API Webhook']);
             $ins->execute(['crm_meta_page_access_token', '', 'Optional Facebook Page Access Token to auto-fetch Lead Ad form details']);
             $ins->execute(['crm_meta_events_enabled', 'Qualified Lead,Appointment Booked,Visited Clinic,Treatment Purchased', 'CRM stages that automatically trigger Meta CAPI events']);
         }
+        // Auto-populate Sapphire Dataset ID if still blank
+        $pdo->exec("UPDATE settings SET setting_value = '605421619245953' WHERE setting_key = 'crm_meta_pixel_id' AND (setting_value IS NULL OR setting_value = '')");
     } catch (Exception $e) {
         // Silently ignore migration errors on restricted permissions
     }
@@ -322,7 +324,7 @@ function crm_send_meta_capi_event($pdo, array $lead, $stage, $forceSend = false)
     }
 
     $payloadJson = json_encode($payload, JSON_UNESCAPED_UNICODE);
-    $url = 'https://graph.facebook.com/v21.0/' . rawurlencode($pixelId) . '/events?access_token=' . rawurlencode($token);
+    $url = 'https://graph.facebook.com/v27.0/' . rawurlencode($pixelId) . '/events?access_token=' . rawurlencode($token);
 
     $httpCode = 0;
     $respBody = '';

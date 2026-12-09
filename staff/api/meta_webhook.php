@@ -62,7 +62,7 @@ $processed = 0;
  */
 function fetch_meta_leadgen_details($leadgenId, $pageToken) {
     if (!$leadgenId || !$pageToken) return null;
-    $url = 'https://graph.facebook.com/v21.0/' . rawurlencode($leadgenId)
+    $url = 'https://graph.facebook.com/v27.0/' . rawurlencode($leadgenId)
          . '?fields=id,created_time,ad_id,ad_name,adset_name,campaign_name,platform,field_data'
          . '&access_token=' . rawurlencode($pageToken);
 
