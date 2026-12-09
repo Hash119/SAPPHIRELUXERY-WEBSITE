@@ -235,8 +235,9 @@ function crm_send_meta_capi_event($pdo, array $lead, $stage, $forceSend = false)
     }
 
     $enabled   = get_setting('crm_meta_capi_enabled', '0') === '1';
-    $pixelId   = trim(get_setting('crm_meta_pixel_id', ''));
+    $pixelId   = preg_replace('/\D+/', '', trim(get_setting('crm_meta_pixel_id', '')));
     $token     = trim(get_setting('crm_meta_capi_token', ''));
+    $token     = preg_replace('/^access_token=/i', '', $token);
     $testCode  = trim(get_setting('crm_meta_test_event_code', ''));
     $enabledStagesCsv = get_setting('crm_meta_events_enabled', 'Qualified Lead,Appointment Booked,Visited Clinic,Treatment Purchased');
     $enabledStages = array_map('trim', explode(',', $enabledStagesCsv));
@@ -274,7 +275,7 @@ function crm_send_meta_capi_event($pdo, array $lead, $stage, $forceSend = false)
     $userData['ct']      = [hash('sha256', 'colombo')];
 
     if (!empty($lead['meta_lead_id']) && preg_match('/^\d{10,20}$/', (string)$lead['meta_lead_id'])) {
-        $userData['lead_id'] = (string)$lead['meta_lead_id'];
+        $userData['lead_id'] = (PHP_INT_SIZE >= 8) ? (int)$lead['meta_lead_id'] : (string)$lead['meta_lead_id'];
     }
     if (!empty($lead['meta_fbc'])) {
         $userData['fbc'] = (string)$lead['meta_fbc'];

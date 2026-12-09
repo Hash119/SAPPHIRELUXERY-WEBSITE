@@ -98,6 +98,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($pdo)) {
                     if ($leadRow) {
                         $capi = crm_send_meta_capi_event($pdo, $leadRow, $stage);
                         if ($capi['sent']) $capiNote = " • Meta CAPI '{$capi['event']}' synced!";
+                        elseif (($capi['status'] ?? '') === 'Failed') $capiNote = " • Meta CAPI Error ({$capi['http_code']}): " . substr((string)$capi['response'], 0, 180);
                     }
 
                     header("Location: crm.php?tab={$returnTab}&success=" . urlencode("✅ Lead {$name} ({$code}) added to '{$stage}'!{$capiNote}"));
@@ -1252,7 +1253,20 @@ require_once __DIR__ . '/includes/sidebar.php';
                                         <?= htmlspecialchars($ml['status']) ?> <?= $ml['http_code'] ? '(' . $ml['http_code'] . ')' : '' ?>
                                     </span>
                                 </td>
-                                <td class="py-2.5 px-4 text-slate-400 max-w-xs truncate" title="<?= htmlspecialchars($ml['response_body'] ?? '') ?>"><?= htmlspecialchars(substr((string)$ml['response_body'], 0, 90)) ?></td>
+                                <td class="py-2.5 px-4 text-slate-300 max-w-md break-words whitespace-normal font-mono text-[10px]">
+                                    <?php
+                                    $rawResp = (string)($ml['response_body'] ?? '');
+                                    $decResp = json_decode($rawResp, true);
+                                    if (is_array($decResp) && !empty($decResp['error']['message'])) {
+                                        echo '<span class="text-rose-300 font-semibold">' . htmlspecialchars($decResp['error']['message']) . '</span>';
+                                        if (!empty($decResp['error']['error_user_msg'])) {
+                                            echo '<div class="text-amber-300 mt-0.5">' . htmlspecialchars($decResp['error']['error_user_msg']) . '</div>';
+                                        }
+                                    } else {
+                                        echo htmlspecialchars(substr($rawResp, 0, 260));
+                                    }
+                                    ?>
+                                </td>
                                 <td class="py-2.5 px-4 text-right">
                                     <?php if (!empty($ml['lead_id']) && $ml['direction'] === 'CAPI_OUT'): ?>
                                     <form method="POST" action="crm.php" class="inline">
