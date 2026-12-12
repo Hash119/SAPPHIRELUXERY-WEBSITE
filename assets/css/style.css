@@ -263,52 +263,60 @@ p {
   transform: translateX(-50%) translateY(0);
 }
 
-/* Pure White Hero Portrait Presentation */
+/* Pure White Hero Portrait Presentation (Seamless Studio Cutout) */
 .hero-portrait-container {
   position: relative;
   border-radius: 1.5rem;
   overflow: hidden;
   background: #FFFFFF;
   border: 1px solid var(--border-hairline);
-  box-shadow: 0 24px 55px -18px rgba(17, 24, 39, 0.14);
+  box-shadow: 0 22px 50px -20px rgba(17, 24, 39, 0.12);
   transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s ease;
 }
 
 .hero-portrait-container:hover {
-  box-shadow: 0 28px 65px -16px rgba(17, 24, 39, 0.18);
+  box-shadow: 0 26px 60px -18px rgba(17, 24, 39, 0.16);
 }
 
 .hero-portrait-fade {
   position: relative;
   width: 100%;
-  aspect-ratio: 4/5;
+  aspect-ratio: 1/1;
   overflow: hidden;
-  background: #F6F5F2;
+  background: #FFFFFF;
 }
 
 .hero-portrait-fade img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center 15%;
-  transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+  object-fit: contain;
+  object-position: center bottom;
+  transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
   display: block;
 }
 
 .hero-portrait-container:hover .hero-portrait-fade img {
-  transform: scale(1.03);
+  transform: scale(1.02);
 }
 
 .hero-portrait-fade::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 30%;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(16, 43, 59, 0.35) 100%);
-  pointer-events: none;
-  z-index: 10;
+  content: none;
+}
+
+/* Smooth fade-in for dynamically rendered treatment cards (never stuck invisible!) */
+@keyframes cardFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.card-fade-in {
+  animation: cardFadeIn 0.35s ease-out both;
 }
 
 /* Quick Concern Cards (360-Inspired Clean White Grid) */

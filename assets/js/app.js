@@ -44,6 +44,9 @@ document.addEventListener('DOMContentLoaded', () => {
   modules.forEach(fn => {
     try { fn(); } catch (e) { console.error('Init error in ' + fn.name, e); }
   });
+  if (window.AOS && typeof AOS.refresh === 'function') {
+    setTimeout(() => AOS.refresh(), 120);
+  }
 });
 
 /* -------------------------------------------------------------------------- */
@@ -192,9 +195,8 @@ const TREATMENT_GUIDE_LINKS = {
 
 function buildTreatmentCard(treatment, index) {
   const card = document.createElement('article');
-  card.className = 'clinical-card rounded-2xl overflow-hidden flex flex-col group';
-  card.setAttribute('data-aos', 'fade-up');
-  card.setAttribute('data-aos-delay', `${(index % 3) * 60}`);
+  card.className = 'clinical-card rounded-2xl overflow-hidden flex flex-col group card-fade-in';
+  card.style.animationDelay = `${(index % 6) * 40}ms`;
 
   const guideUrl = TREATMENT_GUIDE_LINKS[treatment.id] || null;
   const waMsg = encodeURIComponent(`Hi Sapphire Luxury Aesthetics, I would like to inquire about "${treatment.name}" with Dr. Indi.`);
@@ -453,9 +455,7 @@ function initHomeFeaturedProducts() {
   container.innerHTML = '';
   featured.forEach((product, index) => {
     const card = document.createElement('div');
-    card.className = 'product-card';
-    card.setAttribute('data-aos', 'fade-up');
-    card.setAttribute('data-aos-delay', `${index * 100}`);
+    card.className = 'product-card card-fade-in';
 
     card.innerHTML = `
       <div class="product-img-wrap">
