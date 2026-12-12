@@ -4,13 +4,18 @@
   "description": "Doctor-led skin, hair & laser aesthetic clinic in Colombo 05, Sri Lanka. Led by Dr. Indi (MBBS).",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F0F6F9",
-  "theme_color": "#12374A",
+  "background_color": "#FFFFFF",
+  "theme_color": "#163B50",
   "icons": [
     {
-      "src": "Photos/Logo.jpg",
+      "src": "favicon-48x48.png",
+      "sizes": "48x48",
+      "type": "image/png"
+    },
+    {
+      "src": "favicon.png",
       "sizes": "512x512",
-      "type": "image/jpeg"
+      "type": "image/png"
     }
   ]
 }
