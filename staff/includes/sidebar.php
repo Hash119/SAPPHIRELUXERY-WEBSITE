@@ -9,12 +9,16 @@ $isManager = $user && in_array($user['role'], ['admin', 'manager', 'supervisor']
 $canApprove = can_approve_leave($user);
 $canPayroll = can_access_payroll($user);
 $canCrm = can_access_crm($user);
+$canClinic = can_access_clinic($user);
+$canPos = can_access_pos($user);
 $currentPage = basename($_SERVER['PHP_SELF']);
 
 // Pending counts for badges
 $pendingLeavesCount = 0;
 $pendingPunchesCount = 0;
 $newCrmLeadsCount = 0;
+$todayClinicApptsCount = 0;
+$lowStockCount = 0;
 if (isset($pdo) && $isManager) {
     try {
         $pendingLeavesCount = $pdo->query("SELECT COUNT(*) FROM leaves WHERE status = 'Pending'")->fetchColumn();
@@ -25,6 +29,16 @@ if (isset($pdo) && $canCrm) {
     try {
         $newCrmLeadsCount = (int)$pdo->query("SELECT COUNT(*) FROM crm_leads WHERE stage = 'New Inquiry'")->fetchColumn();
     } catch (Exception $e) {}
+}
+if (isset($pdo) && $canClinic) {
+    try {
+        $stApt = $pdo->prepare("SELECT COUNT(*) FROM clinic_appointments WHERE appointment_date = ? AND status IN ('Scheduled','Rescheduled','In Progress')");
+        $stApt->execute([date('Y-m-d')]);
+        $todayClinicApptsCount = (int)$stApt->fetchColumn();
+    } catch (Exception $e) {}
+}
+if (isset($pdo) && $canPos && function_exists('clinic_low_stock_count')) {
+    $lowStockCount = clinic_low_stock_count($pdo);
 }
 ?>
 
@@ -151,6 +165,73 @@ if (isset($pdo) && $canCrm) {
             <?php endif; ?>
 
             <div class="px-3 pt-4 pb-1 text-[11px] font-bold tracking-wider text-slate-400 uppercase">Self Service Portal</div>
+        <?php endif; ?>
+
+        <?php if ($canClinic || $canPos): ?>
+            <div class="px-3 pt-3 pb-1 text-[11px] font-bold tracking-wider text-gold-400 uppercase">Clinic OS &amp; POS</div>
+
+            <?php if ($canPos): ?>
+            <a href="clinic_dashboard.php" class="group flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all <?= $currentPage === 'clinic_dashboard.php' ? 'active-nav bg-gold-500/15 text-gold-400 border border-gold-500/30' : 'nav-item text-slate-300 hover:bg-slate-800/60 hover:text-white' ?>">
+                <div class="flex items-center gap-3">
+                    <span class="w-8 h-8 rounded-lg flex items-center justify-center bg-gold-500/15 text-gold-400 group-hover:bg-gold-500 group-hover:text-slate-950 transition-all shrink-0 shadow-sm">
+                        <i class="fa-solid fa-hospital-user text-xs"></i>
+                    </span>
+                    <span class="font-medium">Clinic Live Dashboard</span>
+                </div>
+            </a>
+            <?php endif; ?>
+
+            <?php if ($canClinic): ?>
+            <a href="clinic_clients.php" class="group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all <?= $currentPage === 'clinic_clients.php' ? 'active-nav bg-gold-500/15 text-gold-400 border border-gold-500/30' : 'nav-item text-slate-300 hover:bg-slate-800/60 hover:text-white' ?>">
+                <span class="w-8 h-8 rounded-lg flex items-center justify-center bg-sky-500/15 text-sky-400 group-hover:bg-sky-500 group-hover:text-white transition-all shrink-0 shadow-sm">
+                    <i class="fa-solid fa-address-book text-xs"></i>
+                </span>
+                <span class="font-medium">Clients &amp; Before/After</span>
+            </a>
+
+            <a href="clinic_appointments.php" class="group flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all <?= $currentPage === 'clinic_appointments.php' ? 'active-nav bg-gold-500/15 text-gold-400 border border-gold-500/30' : 'nav-item text-slate-300 hover:bg-slate-800/60 hover:text-white' ?>">
+                <div class="flex items-center gap-3">
+                    <span class="w-8 h-8 rounded-lg flex items-center justify-center bg-violet-500/15 text-violet-400 group-hover:bg-violet-500 group-hover:text-white transition-all shrink-0 shadow-sm">
+                        <i class="fa-solid fa-calendar-days text-xs"></i>
+                    </span>
+                    <span class="font-medium">Appointments</span>
+                </div>
+                <?php if ($todayClinicApptsCount > 0): ?>
+                    <span class="px-2 py-0.5 text-xs font-bold bg-violet-500 text-white rounded-full shadow-sm"><?= $todayClinicApptsCount ?></span>
+                <?php endif; ?>
+            </a>
+            <?php endif; ?>
+
+            <?php if ($canPos): ?>
+            <a href="clinic_pos.php" class="group flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all <?= $currentPage === 'clinic_pos.php' ? 'active-nav bg-gold-500/15 text-gold-400 border border-gold-500/30' : 'nav-item text-slate-300 hover:bg-slate-800/60 hover:text-white' ?>">
+                <div class="flex items-center gap-3">
+                    <span class="w-8 h-8 rounded-lg flex items-center justify-center bg-emerald-500/15 text-emerald-400 group-hover:bg-emerald-500 group-hover:text-white transition-all shrink-0 shadow-sm">
+                        <i class="fa-solid fa-cash-register text-xs"></i>
+                    </span>
+                    <span class="font-medium">POS &amp; Billing</span>
+                </div>
+                <span class="px-1.5 py-0.5 text-[10px] font-bold bg-emerald-500/15 text-emerald-300 rounded border border-emerald-500/30 font-mono">POS</span>
+            </a>
+
+            <a href="clinic_inventory.php" class="group flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all <?= $currentPage === 'clinic_inventory.php' ? 'active-nav bg-gold-500/15 text-gold-400 border border-gold-500/30' : 'nav-item text-slate-300 hover:bg-slate-800/60 hover:text-white' ?>">
+                <div class="flex items-center gap-3">
+                    <span class="w-8 h-8 rounded-lg flex items-center justify-center bg-orange-500/15 text-orange-400 group-hover:bg-orange-500 group-hover:text-white transition-all shrink-0 shadow-sm">
+                        <i class="fa-solid fa-boxes-stacked text-xs"></i>
+                    </span>
+                    <span class="font-medium">Inventory &amp; Doctors</span>
+                </div>
+                <?php if ($lowStockCount > 0): ?>
+                    <span class="px-2 py-0.5 text-xs font-bold bg-rose-500 text-white rounded-full shadow-sm animate-pulse" title="Items at or below reorder level"><?= $lowStockCount ?></span>
+                <?php endif; ?>
+            </a>
+
+            <a href="clinic_reports.php" class="group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all <?= $currentPage === 'clinic_reports.php' ? 'active-nav bg-gold-500/15 text-gold-400 border border-gold-500/30' : 'nav-item text-slate-300 hover:bg-slate-800/60 hover:text-white' ?>">
+                <span class="w-8 h-8 rounded-lg flex items-center justify-center bg-amber-500/15 text-amber-400 group-hover:bg-amber-500 group-hover:text-slate-950 transition-all shrink-0 shadow-sm">
+                    <i class="fa-solid fa-chart-line text-xs"></i>
+                </span>
+                <span class="font-medium">Sales &amp; Therapist Reports</span>
+            </a>
+            <?php endif; ?>
         <?php endif; ?>
 
         <?php if ($canCrm): ?>
@@ -298,6 +379,45 @@ if (isset($pdo) && $canCrm) {
                     <a href="settings.php" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800">
                         <span class="w-7 h-7 rounded-lg flex items-center justify-center bg-amber-600/15 text-amber-500 shrink-0"><i class="fa-solid fa-sliders text-xs"></i></span>
                         <span>Settings</span>
+                    </a>
+                    <?php endif; ?>
+                <?php endif; ?>
+                <?php if ($canClinic || $canPos): ?>
+                    <div class="px-3 pt-2 pb-1 text-[10px] font-bold tracking-wider text-gold-400 uppercase">Clinic OS &amp; POS</div>
+                    <?php if ($canPos): ?>
+                    <a href="clinic_dashboard.php" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800">
+                        <span class="w-7 h-7 rounded-lg flex items-center justify-center bg-gold-500/15 text-gold-400 shrink-0"><i class="fa-solid fa-hospital-user text-xs"></i></span>
+                        <span>Clinic Live Dashboard</span>
+                    </a>
+                    <?php endif; ?>
+                    <?php if ($canClinic): ?>
+                    <a href="clinic_clients.php" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800">
+                        <span class="w-7 h-7 rounded-lg flex items-center justify-center bg-sky-500/15 text-sky-400 shrink-0"><i class="fa-solid fa-address-book text-xs"></i></span>
+                        <span>Clients &amp; Before/After</span>
+                    </a>
+                    <a href="clinic_appointments.php" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800">
+                        <span class="flex items-center gap-3">
+                            <span class="w-7 h-7 rounded-lg flex items-center justify-center bg-violet-500/15 text-violet-400 shrink-0"><i class="fa-solid fa-calendar-days text-xs"></i></span>
+                            <span>Appointments</span>
+                        </span>
+                        <?php if ($todayClinicApptsCount > 0): ?><span class="bg-violet-500 text-white text-xs px-2 py-0.5 rounded-full font-bold"><?= $todayClinicApptsCount ?></span><?php endif; ?>
+                    </a>
+                    <?php endif; ?>
+                    <?php if ($canPos): ?>
+                    <a href="clinic_pos.php" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800">
+                        <span class="w-7 h-7 rounded-lg flex items-center justify-center bg-emerald-500/15 text-emerald-400 shrink-0"><i class="fa-solid fa-cash-register text-xs"></i></span>
+                        <span>POS &amp; Billing</span>
+                    </a>
+                    <a href="clinic_inventory.php" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800">
+                        <span class="flex items-center gap-3">
+                            <span class="w-7 h-7 rounded-lg flex items-center justify-center bg-orange-500/15 text-orange-400 shrink-0"><i class="fa-solid fa-boxes-stacked text-xs"></i></span>
+                            <span>Inventory &amp; Doctors</span>
+                        </span>
+                        <?php if ($lowStockCount > 0): ?><span class="bg-rose-500 text-white text-xs px-2 py-0.5 rounded-full font-bold"><?= $lowStockCount ?></span><?php endif; ?>
+                    </a>
+                    <a href="clinic_reports.php" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800">
+                        <span class="w-7 h-7 rounded-lg flex items-center justify-center bg-amber-500/15 text-amber-400 shrink-0"><i class="fa-solid fa-chart-line text-xs"></i></span>
+                        <span>Sales &amp; Therapist Reports</span>
                     </a>
                     <?php endif; ?>
                 <?php endif; ?>

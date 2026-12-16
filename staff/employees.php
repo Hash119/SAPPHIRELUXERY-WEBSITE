@@ -14,6 +14,8 @@ if (!is_admin_or_manager($user)) {
 $isAdmin = ($user['role'] === 'admin');
 $canManagePayrollAccess = can_access_payroll($user);
 $canManageCrmAccess = ($isAdmin || can_access_crm($user));
+$canManageClinicAccess = ($isAdmin || can_access_clinic($user));
+$canManagePosAccess = ($isAdmin || can_access_pos($user));
 $pageTitle = 'Employee Directory & Permissions';
 $message = '';
 $error = '';
@@ -175,6 +177,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($pdo)) {
         $canApprovePunch = isset($_POST['can_approve_manual_punch']) ? 1 : 0;
         $canAccessPayroll = ($canManagePayrollAccess && isset($_POST['can_access_payroll'])) ? 1 : 0;
         $canAccessCrm = ($canManageCrmAccess && isset($_POST['can_access_crm'])) ? 1 : 0;
+        $canAccessClinic = ($canManageClinicAccess && isset($_POST['can_access_clinic'])) ? 1 : 0;
+        $canAccessPos = ($canManagePosAccess && isset($_POST['can_access_pos'])) ? 1 : 0;
         $password = trim($_POST['password'] ?? '');
 
         if (empty($empNo)) {
@@ -188,11 +192,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($pdo)) {
                 try {
                     $stmt = $pdo->prepare("
                         INSERT INTO employees 
-                        (machine_user_id, emp_no, name, calling_name, email, phone, bank_name, bank_branch, bank_account_no, gender, department, designation, employment_type, probation_months, probation_end_date, join_date, appointment_date, custom_leave_enabled, custom_annual_quota, custom_casual_quota, custom_monthly_quota, custom_medical_quota, shift_start, shift_end, grace_period_mins, maternity_eligible, role, can_approve_leave, can_approve_manual_punch, can_access_payroll, can_access_crm, password, plain_token, status)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        (machine_user_id, emp_no, name, calling_name, email, phone, bank_name, bank_branch, bank_account_no, gender, department, designation, employment_type, probation_months, probation_end_date, join_date, appointment_date, custom_leave_enabled, custom_annual_quota, custom_casual_quota, custom_monthly_quota, custom_medical_quota, shift_start, shift_end, grace_period_mins, maternity_eligible, role, can_approve_leave, can_approve_manual_punch, can_access_payroll, can_access_crm, can_access_clinic, can_access_pos, password, plain_token, status)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ");
                     $stmt->execute([
-                        $machineId, $empNo, $name, $callingName, $email, $phone, $bankName, $bankBranch, $bankAccountNo, $gender, $department, $designation, $employmentType, $probationMonths, $probationEndDate, $joinDate, $appointmentDate, $customLeaveEnabled, $customAnnualQuota, $customCasualQuota, $customMonthlyQuota, $customMedicalQuota, $shiftStart, $shiftEnd, $graceMins, $maternityEligible, $role, $canApproveLeave, $canApprovePunch, $canAccessPayroll, $canAccessCrm, $hash, $plainPw, $status
+                        $machineId, $empNo, $name, $callingName, $email, $phone, $bankName, $bankBranch, $bankAccountNo, $gender, $department, $designation, $employmentType, $probationMonths, $probationEndDate, $joinDate, $appointmentDate, $customLeaveEnabled, $customAnnualQuota, $customCasualQuota, $customMonthlyQuota, $customMedicalQuota, $shiftStart, $shiftEnd, $graceMins, $maternityEligible, $role, $canApproveLeave, $canApprovePunch, $canAccessPayroll, $canAccessCrm, $canAccessClinic, $canAccessPos, $hash, $plainPw, $status
                     ]);
                 } catch (Exception $eCol) {
                     $stmt = $pdo->prepare("
@@ -244,6 +248,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($pdo)) {
                 if ($canManageCrmAccess) {
                     $sql .= ", can_access_crm = ?";
                     $params[] = $canAccessCrm;
+                }
+
+                if ($canManageClinicAccess) {
+                    $sql .= ", can_access_clinic = ?";
+                    $params[] = $canAccessClinic;
+                }
+
+                if ($canManagePosAccess) {
+                    $sql .= ", can_access_pos = ?";
+                    $params[] = $canAccessPos;
                 }
 
                 if (!empty($password)) {
@@ -550,6 +564,16 @@ require_once __DIR__ . '/includes/sidebar.php';
                                         <?php if ($canManageCrmAccess && (!empty($emp['can_access_crm']) || $emp['role'] === 'admin')): ?>
                                             <span class="inline-flex items-center gap-1 text-[10px] font-bold text-cyan-400">
                                                 <i class="fa-solid fa-funnel-dollar"></i> Lead CRM Access
+                                            </span>
+                                        <?php endif; ?>
+                                        <?php if ($canManageClinicAccess && (!empty($emp['can_access_clinic']) || $emp['role'] === 'admin')): ?>
+                                            <span class="inline-flex items-center gap-1 text-[10px] font-bold text-sky-400">
+                                                <i class="fa-solid fa-hospital-user"></i> Clinic &amp; Appts
+                                            </span>
+                                        <?php endif; ?>
+                                        <?php if ($canManagePosAccess && (!empty($emp['can_access_pos']) || $emp['role'] === 'admin')): ?>
+                                            <span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-400">
+                                                <i class="fa-solid fa-cash-register"></i> POS &amp; Inventory
                                             </span>
                                         <?php endif; ?>
                                     </div>
@@ -944,6 +968,18 @@ require_once __DIR__ . '/includes/sidebar.php';
                     <span class="text-xs text-cyan-300 font-semibold"><i class="fa-solid fa-funnel-dollar mr-1"></i>Dedicated Lead CRM &amp; Meta Pipeline Access (Phone, WhatsApp, FB/IG Leads &amp; Revenue Reports)</span>
                 </label>
                 <?php endif; ?>
+                <?php if ($canManageClinicAccess): ?>
+                <label class="flex items-center gap-3 cursor-pointer pt-2 mt-2 border-t border-slate-800">
+                    <input type="checkbox" name="can_access_clinic" id="f_can_access_clinic" class="w-4 h-4 rounded text-sky-500 focus:ring-sky-500 bg-slate-900 border-sky-500/50">
+                    <span class="text-xs text-sky-300 font-semibold"><i class="fa-solid fa-hospital-user mr-1"></i>Clinic Clients Portal, Before/After Photos &amp; Appointments Access (Reception &amp; Doctors)</span>
+                </label>
+                <?php endif; ?>
+                <?php if ($canManagePosAccess): ?>
+                <label class="flex items-center gap-3 cursor-pointer pt-2 mt-2 border-t border-slate-800">
+                    <input type="checkbox" name="can_access_pos" id="f_can_access_pos" class="w-4 h-4 rounded text-emerald-500 focus:ring-emerald-500 bg-slate-900 border-emerald-500/50">
+                    <span class="text-xs text-emerald-300 font-semibold"><i class="fa-solid fa-cash-register mr-1"></i>Clinic POS Billing, Inventory &amp; Sales/Therapist Reports Access</span>
+                </label>
+                <?php endif; ?>
             </div>
 
             <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
@@ -1084,6 +1120,10 @@ require_once __DIR__ . '/includes/sidebar.php';
         if (payChkNew) payChkNew.checked = false;
         const crmChkNew = document.getElementById('f_can_access_crm');
         if (crmChkNew) crmChkNew.checked = false;
+        const clinicChkNew = document.getElementById('f_can_access_clinic');
+        if (clinicChkNew) clinicChkNew.checked = false;
+        const posChkNew = document.getElementById('f_can_access_pos');
+        if (posChkNew) posChkNew.checked = false;
         document.getElementById('f_maternity_eligible').checked = false;
         document.getElementById('f_password').value = '123456';
 
@@ -1161,6 +1201,10 @@ require_once __DIR__ . '/includes/sidebar.php';
         if (payChkEdit) payChkEdit.checked = emp.can_access_payroll == 1;
         const crmChkEdit = document.getElementById('f_can_access_crm');
         if (crmChkEdit) crmChkEdit.checked = (emp.can_access_crm == 1 || emp.role === 'admin');
+        const clinicChkEdit = document.getElementById('f_can_access_clinic');
+        if (clinicChkEdit) clinicChkEdit.checked = (emp.can_access_clinic == 1 || emp.role === 'admin');
+        const posChkEdit = document.getElementById('f_can_access_pos');
+        if (posChkEdit) posChkEdit.checked = (emp.can_access_pos == 1 || emp.role === 'admin');
         document.getElementById('f_maternity_eligible').checked = emp.maternity_eligible == 1;
         document.getElementById('f_password').value = '';
 

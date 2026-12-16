@@ -64,6 +64,16 @@ try {
             // Grant initial CRM access to Super Admin & Admin accounts
             $pdo->exec("UPDATE employees SET can_access_crm = 1 WHERE machine_user_id = 999 OR emp_no = '0000' OR role = 'admin'");
         }
+        $colsClinicPerm = $pdo->query("SHOW COLUMNS FROM employees LIKE 'can_access_clinic'")->fetchAll();
+        if (empty($colsClinicPerm)) {
+            $pdo->exec("ALTER TABLE employees ADD COLUMN can_access_clinic TINYINT(1) NOT NULL DEFAULT 0 AFTER can_access_crm");
+            $pdo->exec("UPDATE employees SET can_access_clinic = 1 WHERE machine_user_id = 999 OR emp_no = '0000' OR role IN ('admin','manager','supervisor')");
+        }
+        $colsPosPerm = $pdo->query("SHOW COLUMNS FROM employees LIKE 'can_access_pos'")->fetchAll();
+        if (empty($colsPosPerm)) {
+            $pdo->exec("ALTER TABLE employees ADD COLUMN can_access_pos TINYINT(1) NOT NULL DEFAULT 0 AFTER can_access_clinic");
+            $pdo->exec("UPDATE employees SET can_access_pos = 1 WHERE machine_user_id = 999 OR emp_no = '0000' OR role IN ('admin','manager')");
+        }
         $colsBankName = $pdo->query("SHOW COLUMNS FROM employees LIKE 'bank_name'")->fetchAll();
         if (empty($colsBankName)) {
             $pdo->exec("ALTER TABLE employees ADD COLUMN bank_name VARCHAR(128) NULL AFTER phone");
@@ -120,6 +130,12 @@ try {
     if (file_exists(__DIR__ . '/../includes/crm_helper.php')) {
         require_once __DIR__ . '/../includes/crm_helper.php';
         ensure_crm_tables($pdo);
+    }
+
+    // Complete Clinic OS (Clients, Before/After Photos, Appointments, POS, Inventory, Doctors & Reports)
+    if (file_exists(__DIR__ . '/../includes/clinic_helper.php')) {
+        require_once __DIR__ . '/../includes/clinic_helper.php';
+        ensure_clinic_tables($pdo);
     }
 } catch (PDOException $e) {
     // If running in development or before configuring Hostinger credentials, show a friendly setup message

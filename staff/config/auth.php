@@ -147,6 +147,84 @@ function require_crm_access() {
 }
 
 /**
+ * Check if logged-in user is linked as an active Doctor in clinic_doctors
+ */
+function get_logged_in_doctor($user = null) {
+    global $pdo;
+    if (!$user) $user = current_user();
+    if (!$user || empty($user['id']) || !isset($pdo)) return null;
+    try {
+        $stmt = $pdo->prepare("SELECT * FROM clinic_doctors WHERE employee_id = ? AND status = 'active' LIMIT 1");
+        $stmt->execute([(int)$user['id']]);
+        return $stmt->fetch() ?: null;
+    } catch (Exception $e) {
+        return null;
+    }
+}
+
+/**
+ * Clinic Portal & Appointments Access (Clients, Before/After Photos, Appointments & Rescheduling)
+ * Granted to Admins, users with can_access_clinic = 1, OR linked Clinic Doctors.
+ */
+function can_access_clinic($user = null) {
+    global $pdo;
+    if (!$user) $user = current_user();
+    if (!$user || empty($user['id'])) return false;
+    if (($user['role'] ?? '') === 'admin') return true;
+    if (get_logged_in_doctor($user)) return true;
+
+    if (isset($pdo)) {
+        try {
+            $stmt = $pdo->prepare("SELECT can_access_clinic, status FROM employees WHERE id = ? LIMIT 1");
+            $stmt->execute([(int)$user['id']]);
+            $row = $stmt->fetch();
+            if ($row) {
+                return ($row['status'] === 'active' && (int)$row['can_access_clinic'] === 1);
+            }
+        } catch (Exception $e) {}
+    }
+    return !empty($user['can_access_clinic']) && (int)$user['can_access_clinic'] === 1;
+}
+
+function require_clinic_access() {
+    require_login();
+    if (!can_access_clinic()) {
+        header('Location: employee_portal.php?error=' . urlencode('Access Denied: Clinic Portal authorization is required.'));
+        exit;
+    }
+}
+
+/**
+ * Clinic POS, Billing, Inventory & Sales Reports Access
+ */
+function can_access_pos($user = null) {
+    global $pdo;
+    if (!$user) $user = current_user();
+    if (!$user || empty($user['id'])) return false;
+    if (($user['role'] ?? '') === 'admin') return true;
+
+    if (isset($pdo)) {
+        try {
+            $stmt = $pdo->prepare("SELECT can_access_pos, status FROM employees WHERE id = ? LIMIT 1");
+            $stmt->execute([(int)$user['id']]);
+            $row = $stmt->fetch();
+            if ($row) {
+                return ($row['status'] === 'active' && (int)$row['can_access_pos'] === 1);
+            }
+        } catch (Exception $e) {}
+    }
+    return !empty($user['can_access_pos']) && (int)$user['can_access_pos'] === 1;
+}
+
+function require_pos_access() {
+    require_login();
+    if (!can_access_pos()) {
+        header('Location: employee_portal.php?error=' . urlencode('Access Denied: Clinic POS & Inventory permission is required.'));
+        exit;
+    }
+}
+
+/**
  * Second-layer Dedicated Payroll Vault Password Lock (30-min inactivity auto-lock)
  */
 function get_payroll_vault_hash() {
