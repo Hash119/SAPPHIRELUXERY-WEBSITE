@@ -79,95 +79,123 @@ $currentPage = basename($_SERVER['PHP_SELF']);
             -webkit-text-fill-color: transparent;
         }
 
-        /* High-End Colorful Luxury Light Theme */
+        /* =================================================================
+           HIGH-CONTRAST CLEAN LIGHT MODE OVERRIDES (ALL HR & CLINIC POS PAGES)
+           ================================================================= */
         html:not(.dark) {
             color-scheme: light;
         }
         html:not(.dark) body {
-            background-color: #f8fafc;
+            background-color: #f4f6f9;
             color: #0f172a;
         }
         html:not(.dark) .bg-slate-950 {
-            background-color: #f8fafc !important;
+            background-color: #f4f6f9 !important;
             color: #0f172a !important;
         }
-        
-        /* Sidebar (Panel Bar) in Light Mode */
-        html:not(.dark) aside {
+
+        /* Sidebar & Mobile Drawer in Light Mode */
+        html:not(.dark) aside,
+        html:not(.dark) #mobileDrawer > div.relative {
             background-color: #ffffff !important;
             border-color: #e2e8f0 !important;
-            box-shadow: 2px 0 16px rgba(0, 0, 0, 0.04) !important;
+            box-shadow: 2px 0 18px rgba(15, 23, 42, 0.05) !important;
         }
         html:not(.dark) aside .border-slate-800,
         html:not(.dark) aside .border-slate-800\/80,
         html:not(.dark) aside .border-slate-800\/60 {
-            border-color: #f1f5f9 !important;
+            border-color: #e2e8f0 !important;
         }
+        html:not(.dark) aside .bg-slate-950\/20,
+        html:not(.dark) aside .bg-slate-950\/30,
+        html:not(.dark) aside .bg-slate-950\/35,
         html:not(.dark) aside .bg-slate-950\/40,
-        html:not(.dark) aside .bg-slate-950\/50,
-        html:not(.dark) aside .bg-slate-950\/30 {
+        html:not(.dark) aside .bg-slate-950\/50 {
             background-color: #f8fafc !important;
         }
-        html:not(.dark) aside nav a {
+        html:not(.dark) aside nav a,
+        html:not(.dark) #mobileDrawer nav a {
             color: #334155 !important;
         }
-        html:not(.dark) aside nav a:hover {
+        html:not(.dark) aside nav a:hover,
+        html:not(.dark) aside nav button:hover,
+        html:not(.dark) #mobileDrawer nav a:hover {
             background-color: #f1f5f9 !important;
             color: #0f172a !important;
         }
-        /* Active nav item in Light Mode: Beautiful warm luxury amber-gold pill */
         html:not(.dark) aside nav a.active-nav,
         html:not(.dark) aside nav a.bg-gold-500\/15 {
             background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%) !important;
             color: #78350f !important;
             border: 1px solid #f59e0b !important;
-            box-shadow: 0 3px 12px -2px rgba(245, 158, 11, 0.3) !important;
+            box-shadow: 0 2px 8px -2px rgba(245, 158, 11, 0.28) !important;
             font-weight: 700 !important;
         }
-        html:not(.dark) aside nav a.active-nav span,
-        html:not(.dark) aside nav a.bg-gold-500\/15 span {
-            color: #78350f !important;
+        html:not(.dark) aside nav a.active-nav.bg-sky-500\/20,
+        html:not(.dark) aside nav a.active-nav.bg-emerald-500\/20,
+        html:not(.dark) aside nav a.active-nav.bg-cyan-500\/20 {
+            background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%) !important;
+            color: #0c4a6e !important;
+            border: 1px solid #38bdf8 !important;
+            box-shadow: 0 2px 8px -2px rgba(14, 165, 233, 0.25) !important;
         }
-        html:not(.dark) aside nav a.active-nav .bg-blue-500\/15,
-        html:not(.dark) aside nav a.active-nav .bg-emerald-500\/15,
-        html:not(.dark) aside nav a.active-nav .bg-teal-500\/15,
-        html:not(.dark) aside nav a.active-nav .bg-pink-500\/15,
-        html:not(.dark) aside nav a.active-nav .bg-purple-500\/15,
-        html:not(.dark) aside nav a.active-nav .bg-amber-500\/15,
-        html:not(.dark) aside nav a.active-nav .bg-indigo-500\/15,
-        html:not(.dark) aside nav a.active-nav .bg-gold-500\/20 {
-            background-color: #ffffff !important;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1) !important;
+        html:not(.dark) aside nav a.active-nav span {
+            color: inherit !important;
         }
 
         /* Top Header in Light Mode */
         html:not(.dark) header {
             background-color: #ffffff !important;
             border-color: #e2e8f0 !important;
-            box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.04) !important;
+            box-shadow: 0 1px 4px 0 rgba(15, 23, 42, 0.05) !important;
         }
         html:not(.dark) header h1 {
             color: #0f172a !important;
         }
-        html:not(.dark) header .bg-slate-800\/60 {
+        html:not(.dark) header .bg-slate-800\/60,
+        html:not(.dark) header .bg-slate-950\/70 {
             background-color: #f1f5f9 !important;
-            border-color: #e2e8f0 !important;
+            border-color: #cbd5e1 !important;
             color: #334155 !important;
         }
 
-        /* Cards & Containers in Light Mode */
+        /* Keep Modal Backdrops Translucent Dark */
+        html:not(.dark) .fixed.inset-0.bg-slate-950\/80 {
+            background-color: rgba(15, 23, 42, 0.58) !important;
+        }
+
+        /* Cards, Panels & Dark Gradient KPI Cards -> Clean Pure White in Light Mode */
         html:not(.dark) .bg-slate-900\/70,
         html:not(.dark) .bg-slate-900\/80,
+        html:not(.dark) .bg-slate-900\/85,
         html:not(.dark) .bg-slate-900\/90,
         html:not(.dark) .bg-slate-900\/95,
         html:not(.dark) .bg-slate-900 {
             background-color: #ffffff !important;
-            color: #1e293b !important;
-            border-color: #cbd5e1 !important;
-            box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.03) !important;
+            color: #0f172a !important;
+            border-color: #e2e8f0 !important;
+            box-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.06), 0 1px 4px rgba(15, 23, 42, 0.03) !important;
         }
+        /* Fix dark via-slate-900 / to-slate-900 gradient KPI cards on POS Dashboard! */
+        html:not(.dark) [class*="via-slate-900"][class*="to-slate-900"]:not(.from-slate-900) {
+            background-image: none !important;
+            background-color: #ffffff !important;
+            color: #0f172a !important;
+            box-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.07) !important;
+        }
+        /* Fix Chart Header Strip gradients in Light Mode */
+        html:not(.dark) .from-sky-600\/25 {
+            background: linear-gradient(90deg, #e0f2fe 0%, #f0f9ff 100%) !important;
+            border-color: #bae6fd !important;
+        }
+        html:not(.dark) .from-indigo-600\/25 {
+            background: linear-gradient(90deg, #e0e7ff 0%, #eef2ff 100%) !important;
+            border-color: #c7d2fe !important;
+        }
+
         html:not(.dark) .border-slate-800,
         html:not(.dark) .border-slate-800\/80,
+        html:not(.dark) .border-slate-800\/70,
         html:not(.dark) .border-slate-800\/60,
         html:not(.dark) .border-slate-700,
         html:not(.dark) .border-slate-700\/80,
@@ -175,28 +203,52 @@ $currentPage = basename($_SERVER['PHP_SELF']);
         html:not(.dark) .border-slate-700\/50 {
             border-color: #e2e8f0 !important;
         }
+        html:not(.dark) .bg-slate-950\/80:not(.fixed),
         html:not(.dark) .bg-slate-950\/70,
         html:not(.dark) .bg-slate-950\/60,
         html:not(.dark) .bg-slate-950\/50,
-        html:not(.dark) .bg-slate-950\/40 {
+        html:not(.dark) .bg-slate-950\/40,
+        html:not(.dark) .bg-slate-950\/35,
+        html:not(.dark) .bg-slate-950\/30,
+        html:not(.dark) .bg-slate-950\/20 {
             background-color: #f8fafc !important;
             border-color: #e2e8f0 !important;
         }
         html:not(.dark) .bg-slate-800,
+        html:not(.dark) .bg-slate-800\/40,
         html:not(.dark) .bg-slate-800\/50,
         html:not(.dark) .bg-slate-800\/60,
         html:not(.dark) .bg-slate-800\/70,
-        html:not(.dark) .bg-slate-800\/80 {
+        html:not(.dark) .bg-slate-800\/80,
+        html:not(.dark) .bg-slate-800\/90 {
             background-color: #f1f5f9 !important;
             border-color: #cbd5e1 !important;
             color: #1e293b !important;
         }
+        html:not(.dark) .hover\:bg-slate-800:hover,
+        html:not(.dark) .hover\:bg-slate-800\/80:hover,
+        html:not(.dark) .hover\:bg-slate-800\/60:hover,
+        html:not(.dark) .hover\:bg-slate-800\/40:hover,
+        html:not(.dark) .hover\:bg-slate-800\/35:hover,
+        html:not(.dark) .hover\:bg-slate-700:hover {
+            background-color: #e2e8f0 !important;
+            color: #0f172a !important;
+        }
+        /* Fix buttons/links that had bg-slate-800 + text-white in dark mode */
+        html:not(.dark) button.bg-slate-800,
+        html:not(.dark) a.bg-slate-800,
+        html:not(.dark) a.bg-slate-800\/90,
+        html:not(.dark) button.bg-slate-800 *,
+        html:not(.dark) a.bg-slate-800 *,
+        html:not(.dark) a.bg-slate-800\/90 * {
+            color: #0f172a !important;
+        }
 
-        /* Executive Dark Luxury Banner preserved in Light Mode */
+        /* Executive Dark Sapphire Welcome Banner preserved cleanly in Light Mode */
         html:not(.dark) .from-slate-900 {
-            background: linear-gradient(135deg, #0b1120 0%, #1e293b 50%, #0f172a 100%) !important;
-            border-color: #334155 !important;
-            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.25) !important;
+            background: linear-gradient(135deg, #0f293a 0%, #163b50 55%, #0c1f2e 100%) !important;
+            border-color: #1e4b63 !important;
+            box-shadow: 0 12px 30px -8px rgba(16, 43, 59, 0.28) !important;
         }
         html:not(.dark) .from-slate-900 h2,
         html:not(.dark) .from-slate-900 h3 {
@@ -205,37 +257,64 @@ $currentPage = basename($_SERVER['PHP_SELF']);
         html:not(.dark) .from-slate-900 p {
             color: #cbd5e1 !important;
         }
-        html:not(.dark) .from-slate-900 p span {
-            color: #f1f5f9 !important;
+        html:not(.dark) .from-slate-900 .gold-gradient {
+            background: linear-gradient(135deg, #fef08a 0%, #f5c36c 55%, #eab308 100%) !important;
+            -webkit-background-clip: text !important;
+            -webkit-text-fill-color: transparent !important;
         }
         html:not(.dark) .from-slate-900 .text-gold-400 {
-            color: #fde047 !important;
+            color: #fde68a !important;
         }
+        html:not(.dark) .from-slate-900 .text-sky-400 {
+            color: #7dd3fc !important;
+        }
+        html:not(.dark) .from-slate-900 .bg-gold-500\/15,
         html:not(.dark) .from-slate-900 .bg-gold-500\/10 {
-            background-color: rgba(250, 204, 21, 0.15) !important;
-            border-color: rgba(250, 204, 21, 0.3) !important;
+            background-color: rgba(250, 204, 21, 0.16) !important;
+            border-color: rgba(250, 204, 21, 0.35) !important;
             color: #fef08a !important;
         }
+        html:not(.dark) .from-slate-900 a.bg-slate-800\/90,
         html:not(.dark) .from-slate-900 .bg-slate-800 {
-            background-color: #1e293b !important;
-            border-color: #475569 !important;
+            background-color: rgba(255, 255, 255, 0.12) !important;
+            border-color: rgba(255, 255, 255, 0.25) !important;
+            color: #ffffff !important;
+        }
+        html:not(.dark) .from-slate-900 a.bg-slate-800\/90 * {
             color: #ffffff !important;
         }
 
-        /* Typography & Contrast in Light Mode */
+        /* Typography & High-Contrast Ink in Light Mode */
         html:not(.dark) h1:not(.from-slate-900 *),
         html:not(.dark) h2:not(.from-slate-900 *),
         html:not(.dark) h3:not(.from-slate-900 *),
         html:not(.dark) h4:not(.from-slate-900 *) {
             color: #0f172a !important;
         }
-        html:not(.dark) .text-white:not(.from-slate-900 *):not(button *):not(button):not(.badge *):not(.badge):not([class*="bg-emerald-"]):not([class*="bg-rose-"]):not([class*="bg-indigo-"]):not([class*="bg-blue-"]):not([class*="bg-purple-"]):not([class*="bg-teal-"]):not([class*="bg-amber-"]):not([class*="bg-red-"]) {
+        html:not(.dark) .text-white:not(.from-slate-900 *):not([class*="bg-emerald-500"]):not([class*="bg-emerald-600"]):not([class*="bg-rose-500"]):not([class*="bg-rose-600"]):not([class*="bg-indigo-500"]):not([class*="bg-blue-500"]):not([class*="bg-purple-500"]):not([class*="bg-violet-500"]):not([class*="bg-teal-500"]):not([class*="bg-red-500"]):not([class*="from-indigo-500"]):not([class*="from-violet-500"]):not([class*="from-rose-500"]) {
             color: #0f172a !important;
         }
+        html:not(.dark) .text-slate-100 { color: #0f172a !important; }
         html:not(.dark) .text-slate-200 { color: #1e293b !important; }
         html:not(.dark) .text-slate-300 { color: #334155 !important; }
         html:not(.dark) .text-slate-400 { color: #475569 !important; }
         html:not(.dark) .text-slate-500 { color: #64748b !important; }
+        html:not(.dark) .text-slate-600 { color: #475569 !important; }
+
+        /* Solid Vibrant Pills keep crisp White or Dark-Ink contrast */
+        html:not(.dark) .bg-rose-500,
+        html:not(.dark) .bg-violet-500,
+        html:not(.dark) .bg-blue-500 {
+            color: #ffffff !important;
+        }
+        html:not(.dark) .bg-gold-500,
+        html:not(.dark) .bg-sky-500,
+        html:not(.dark) .bg-emerald-500,
+        html:not(.dark) .bg-amber-500,
+        html:not(.dark) .bg-cyan-500,
+        html:not(.dark) .bg-orange-500 {
+            color: #0f172a !important;
+        }
 
         /* Tables in Light Mode */
         html:not(.dark) table thead,
@@ -248,11 +327,11 @@ $currentPage = basename($_SERVER['PHP_SELF']);
             border-color: #cbd5e1 !important;
         }
         html:not(.dark) table tbody tr {
-            border-color: #f1f5f9 !important;
+            border-color: #e2e8f0 !important;
             color: #1e293b !important;
         }
         html:not(.dark) table tbody tr:nth-child(even) {
-            background-color: #fcfdfe !important;
+            background-color: #fafbfc !important;
         }
         html:not(.dark) table tbody tr:hover {
             background-color: #f1f5f9 !important;
@@ -261,81 +340,138 @@ $currentPage = basename($_SERVER['PHP_SELF']);
             color: #1e293b !important;
         }
 
-        /* Inputs and Selects in Light Mode */
+        /* Inputs & Selects in Light Mode */
         html:not(.dark) input,
         html:not(.dark) select,
         html:not(.dark) textarea {
             background-color: #ffffff !important;
             color: #0f172a !important;
             border-color: #cbd5e1 !important;
-            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
         }
         html:not(.dark) input:focus,
         html:not(.dark) select:focus,
         html:not(.dark) textarea:focus {
-            border-color: #b45309 !important;
+            border-color: #0369a1 !important;
             outline: none !important;
-            box-shadow: 0 0 0 3px rgba(180, 83, 9, 0.2) !important;
+            box-shadow: 0 0 0 3px rgba(3, 105, 161, 0.14) !important;
         }
         html:not(.dark) input::placeholder,
         html:not(.dark) textarea::placeholder {
             color: #94a3b8 !important;
         }
 
-        /* Colorful KPI Accents in Light Mode */
-        html:not(.dark) .text-gold-400 { color: #b45309 !important; }
-        html:not(.dark) .text-emerald-400 { color: #047857 !important; }
+        /* ALL Pastel Accent Text Colors Darkened for Crisp Readability on White */
+        html:not(.dark) .text-gold-300,
+        html:not(.dark) .text-gold-400 { color: #92400e !important; }
+        html:not(.dark) .text-amber-300,
         html:not(.dark) .text-amber-400 { color: #b45309 !important; }
+        html:not(.dark) .text-emerald-300,
+        html:not(.dark) .text-emerald-400 { color: #047857 !important; }
+        html:not(.dark) .text-teal-300,
+        html:not(.dark) .text-teal-400 { color: #0f766e !important; }
+        html:not(.dark) .text-sky-300,
+        html:not(.dark) .text-sky-400 { color: #0369a1 !important; }
+        html:not(.dark) .text-cyan-300,
+        html:not(.dark) .text-cyan-400 { color: #0e7490 !important; }
+        html:not(.dark) .text-blue-300,
         html:not(.dark) .text-blue-400 { color: #1d4ed8 !important; }
-        html:not(.dark) .text-purple-400,
-        html:not(.dark) .text-purple-300 { color: #7e22ce !important; }
-        html:not(.dark) .text-rose-400,
-        html:not(.dark) .text-rose-300 { color: #be123c !important; }
+        html:not(.dark) .text-indigo-300,
+        html:not(.dark) .text-indigo-400 { color: #4338ca !important; }
+        html:not(.dark) .text-violet-300,
+        html:not(.dark) .text-violet-400 { color: #6d28d9 !important; }
+        html:not(.dark) .text-purple-300,
+        html:not(.dark) .text-purple-400 { color: #7e22ce !important; }
+        html:not(.dark) .text-pink-300,
+        html:not(.dark) .text-pink-400 { color: #be185d !important; }
+        html:not(.dark) .text-rose-300,
+        html:not(.dark) .text-rose-400 { color: #be123c !important; }
+        html:not(.dark) .text-orange-300,
+        html:not(.dark) .text-orange-400 { color: #c2410c !important; }
 
-        /* Rich Colorful Badges in Light Mode */
+        /* Rich Clean Pastel Badges & Tinted Action Tiles in Light Mode */
+        html:not(.dark) .bg-emerald-500\/10,
         html:not(.dark) .bg-emerald-500\/15,
         html:not(.dark) .bg-emerald-500\/20 {
-            background-color: #d1fae5 !important;
+            background-color: #ecfdf5 !important;
             color: #065f46 !important;
-            border-color: #6ee7b7 !important;
-            font-weight: 700 !important;
+            border-color: #a7f3d0 !important;
         }
-        html:not(.dark) .bg-amber-500\/15,
-        html:not(.dark) .bg-amber-500\/20 {
-            background-color: #fef3c7 !important;
-            color: #92400e !important;
-            border-color: #fcd34d !important;
-            font-weight: 700 !important;
+        html:not(.dark) .bg-sky-500\/10,
+        html:not(.dark) .bg-sky-500\/15,
+        html:not(.dark) .bg-sky-500\/20 {
+            background-color: #f0f9ff !important;
+            color: #075985 !important;
+            border-color: #bae6fd !important;
         }
-        html:not(.dark) .bg-rose-500\/15,
-        html:not(.dark) .bg-rose-500\/20 {
-            background-color: #ffe4e6 !important;
-            color: #9f1239 !important;
-            border-color: #fda4af !important;
-            font-weight: 700 !important;
+        html:not(.dark) .bg-cyan-500\/10,
+        html:not(.dark) .bg-cyan-500\/15,
+        html:not(.dark) .bg-cyan-500\/20 {
+            background-color: #ecfeff !important;
+            color: #155e75 !important;
+            border-color: #a5f3fc !important;
+        }
+        html:not(.dark) .bg-violet-500\/15,
+        html:not(.dark) .bg-violet-500\/20 {
+            background-color: #f5f3ff !important;
+            color: #5b21b6 !important;
+            border-color: #ddd6fe !important;
         }
         html:not(.dark) .bg-purple-500\/15,
         html:not(.dark) .bg-purple-500\/20 {
-            background-color: #f3e8ff !important;
+            background-color: #faf5ff !important;
             color: #6b21a8 !important;
-            border-color: #d8b4fe !important;
-            font-weight: 700 !important;
+            border-color: #e9d5ff !important;
         }
         html:not(.dark) .bg-blue-500\/15,
         html:not(.dark) .bg-blue-500\/20 {
-            background-color: #dbeafe !important;
+            background-color: #eff6ff !important;
             color: #1e40af !important;
-            border-color: #93c5fd !important;
-            font-weight: 700 !important;
+            border-color: #bfdbfe !important;
         }
-        html:not(.dark) .bg-gold-500\/15 {
-            background-color: #fef3c7 !important;
-            color: #78350f !important;
+        html:not(.dark) .bg-indigo-500\/15,
+        html:not(.dark) .bg-indigo-500\/20 {
+            background-color: #eef2ff !important;
+            color: #3730a3 !important;
+            border-color: #c7d2fe !important;
+        }
+        html:not(.dark) .bg-amber-500\/10,
+        html:not(.dark) .bg-amber-500\/15,
+        html:not(.dark) .bg-amber-500\/20 {
+            background-color: #fffbeb !important;
+            color: #92400e !important;
             border-color: #fde68a !important;
-            font-weight: 700 !important;
+        }
+        html:not(.dark) .bg-orange-500\/15,
+        html:not(.dark) .bg-orange-500\/20 {
+            background-color: #fff7ed !important;
+            color: #9a3412 !important;
+            border-color: #fed7aa !important;
+        }
+        html:not(.dark) .bg-rose-500\/5,
+        html:not(.dark) .bg-rose-500\/10,
+        html:not(.dark) .bg-rose-500\/15,
+        html:not(.dark) .bg-rose-500\/20 {
+            background-color: #fff1f2 !important;
+            color: #9f1239 !important;
+            border-color: #fecdd3 !important;
+        }
+        html:not(.dark) .bg-pink-500\/15,
+        html:not(.dark) .bg-teal-500\/15,
+        html:not(.dark) .bg-teal-500\/20 {
+            background-color: #f0fdfa !important;
+            color: #115e59 !important;
+            border-color: #99f6e4 !important;
+        }
+        html:not(.dark) .bg-gold-500\/10,
+        html:not(.dark) .bg-gold-500\/15,
+        html:not(.dark) .bg-gold-500\/20 {
+            background-color: #fefce8 !important;
+            color: #854d0e !important;
+            border-color: #fde68a !important;
         }
 
-        /* Gold Gradient */
+        /* Gold Gradient (Outside Dark Executive Banners) */
         html:not(.dark) .gold-gradient {
             background: linear-gradient(135deg, #92400e 0%, #b45309 50%, #78350f 100%) !important;
             -webkit-background-clip: text !important;
