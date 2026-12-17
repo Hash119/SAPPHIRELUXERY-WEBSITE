@@ -344,7 +344,7 @@ include __DIR__ . '/includes/sidebar.php';
                                 <input type="checkbox" name="include_consultation" id="pos_include_consult" onchange="recalcPos()" class="w-4 h-4 rounded text-gold-500 bg-slate-900 border-slate-700">
                                 <span>Add Consultation Fee</span>
                             </label>
-                            <input type="number" step="0.01" min="0" name="consultation_fee" id="pos_consult_fee" value="3500" oninput="recalcPos()"
+                            <input type="number" step="0.01" min="0" name="consultation_fee" id="pos_consult_fee" value="2500" oninput="recalcPos()"
                                    class="w-28 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-right font-mono text-gold-400">
                         </div>
                     </div>

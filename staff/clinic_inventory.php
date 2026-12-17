@@ -541,7 +541,7 @@ include __DIR__ . '/includes/sidebar.php';
                 </div>
                 <div>
                     <label class="block font-semibold text-emerald-300 mb-1">Default Consultation Fee (LKR) *</label>
-                    <input type="number" step="0.01" min="0" name="consultation_fee" id="dm_fee" value="3500" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-emerald-500/40 text-emerald-300 font-mono">
+                    <input type="number" step="0.01" min="0" name="consultation_fee" id="dm_fee" value="2500" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-emerald-500/40 text-emerald-300 font-mono">
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-300 mb-1">Phone</label>
@@ -665,7 +665,7 @@ function openDocModal() {
     document.getElementById('dm_title').value = 'MBBS (SL)';
     document.getElementById('dm_slmc').value = '';
     document.getElementById('dm_spec').value = '';
-    document.getElementById('dm_fee').value = 3500;
+    document.getElementById('dm_fee').value = 2500;
     document.getElementById('dm_phone').value = '';
     document.getElementById('dm_emp').value = 0;
     document.getElementById('dm_status').value = 'active';

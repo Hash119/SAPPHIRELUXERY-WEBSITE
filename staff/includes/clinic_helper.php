@@ -22,7 +22,7 @@ function ensure_clinic_tables(PDO $pdo) {
                 slmc_reg VARCHAR(64) NULL,
                 phone VARCHAR(40) NULL,
                 email VARCHAR(150) NULL,
-                consultation_fee DECIMAL(10,2) NOT NULL DEFAULT 3500.00,
+                consultation_fee DECIMAL(10,2) NOT NULL DEFAULT 2500.00,
                 employee_id INT NULL,
                 status ENUM('active','inactive') NOT NULL DEFAULT 'active',
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -255,6 +255,17 @@ function ensure_clinic_tables(PDO $pdo) {
 
         // One-time seed defaults if tables are completely empty
         seed_clinic_defaults($pdo);
+
+        // One-time migration: set default consultation fee to Rs 2,500.00
+        try {
+            $chkMig = $pdo->prepare("SELECT setting_value FROM settings WHERE setting_key = 'clinic_consult_fee_2500_v1' LIMIT 1");
+            $chkMig->execute();
+            if ($chkMig->fetchColumn() !== '1') {
+                $pdo->exec("ALTER TABLE clinic_doctors MODIFY COLUMN consultation_fee DECIMAL(10,2) NOT NULL DEFAULT 2500.00");
+                $pdo->exec("UPDATE clinic_doctors SET consultation_fee = 2500.00 WHERE consultation_fee IN (3500.00, 4000.00)");
+                $pdo->exec("INSERT INTO settings (setting_key, setting_value) VALUES ('clinic_consult_fee_2500_v1', '1') ON DUPLICATE KEY UPDATE setting_value = '1'");
+            }
+        } catch (Exception $ign) {}
     } catch (Exception $e) {
         // Silent in bootstrap; errors surfaced on clinic pages if needed
     }
@@ -267,9 +278,9 @@ function seed_clinic_defaults(PDO $pdo) {
         if ($docCount === 0) {
             $ins = $pdo->prepare("INSERT INTO clinic_doctors (name, title, specialty, slmc_reg, consultation_fee, status) VALUES (?, ?, ?, ?, ?, 'active')");
             $defaultDocs = [
-                ['Dr. Indi', 'MBBS (SL) · Clinical Director', 'Aesthetic Medicine & Dermatology', '', 4000.00],
-                ['Dr. Gayanika', 'MBBS (SL) · Aesthetic Physician', 'Clinical Aesthetics, PRP & Laser', '', 3500.00],
-                ['Dr. Lakdinee Samarasekera', 'MBBS · Fellowship in Aesthetic Medicine', 'Laser & Clinical Dermatology', '31122', 3500.00],
+                ['Dr. Indi', 'MBBS (SL) · Clinical Director', 'Aesthetic Medicine & Dermatology', '', 2500.00],
+                ['Dr. Gayanika', 'MBBS (SL) · Aesthetic Physician', 'Clinical Aesthetics, PRP & Laser', '', 2500.00],
+                ['Dr. Lakdinee Samarasekera', 'MBBS · Fellowship in Aesthetic Medicine', 'Laser & Clinical Dermatology', '31122', 2500.00],
             ];
             foreach ($defaultDocs as $d) {
                 $ins->execute($d);
