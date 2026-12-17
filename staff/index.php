@@ -13,12 +13,7 @@ if (file_exists(__DIR__ . '/config/auth.php')) {
 }
 
 if (is_logged_in()) {
-    $u = current_user();
-    if (in_array($u['role'], ['admin', 'manager', 'supervisor'])) {
-        header('Location: dashboard.php');
-    } else {
-        header('Location: employee_portal.php');
-    }
+    header('Location: home.php');
     exit;
 }
 
@@ -96,11 +91,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             exit;
                         }
 
-                        if (in_array($user['role'], ['admin', 'manager', 'supervisor'])) {
-                            header('Location: dashboard.php?success=Welcome back, ' . urlencode($user['calling_name'] ?? $user['name']));
-                        } else {
-                            header('Location: employee_portal.php?success=Welcome, ' . urlencode($user['calling_name'] ?? $user['name']));
-                        }
+                        header('Location: home.php?success=Welcome, ' . urlencode($user['calling_name'] ?? $user['name']));
                         exit;
                     } else {
                         $error = "Incorrect password. Default for staff is 123456.";
